@@ -14,16 +14,16 @@ import {
   CONFIG,
   isAppsScriptConfigured,
   isOfficialSheetConfigured
-} from './config.js';
-import { getMockScheduleData } from './mock-data.js';
-import { buildSearchIndex, searchZones } from './search.js';
-import { initSingleInstanceGuard } from './single-instance.js';
+} from './config.js?v=4';
+import { getMockScheduleData } from './mock-data.js?v=4';
+import { buildSearchIndex, searchZones } from './search.js?v=4';
+import { initSingleInstanceGuard } from './single-instance.js?v=4';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js';
+} from './geolocation.js?v=4';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -31,7 +31,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js';
+} from './push.js?v=4';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,

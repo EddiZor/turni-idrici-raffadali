@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v3';
+  const CACHE_NAME = 'turni-idrici-raffadali-v4';
 
   const PRECACHE_ASSETS = [
     './',
@@ -61,7 +61,7 @@
   self.addEventListener('fetch', (event) => {
     const { request } = event;
 
-    // Intercetta solo richieste GET sullo stesso origin (lascia passare Apps Script e OneSignal)
+    // Intercetta solo richieste GET sullo stesso origin (lascia passare Apps Script, Nominatim e OneSignal)
     if (request.method !== 'GET') {
       return;
     }
@@ -71,37 +71,42 @@
       return;
     }
 
-    // Strategia network-first con fallback cache per le pagine HTML / navigazione
+    // Strategia network-first con fallback cache per HTML, CSS, JS e manifest
+    // così gli aggiornamenti dell'app arrivano subito al primo caricamento senza disallineamenti tra HTML e JS/CSS.
     const acceptHeader = request.headers.get('accept') || '';
     const isHtmlNavigation =
       request.mode === 'navigate' ||
       acceptHeader.includes('text/html') ||
       requestUrl.pathname.endsWith('/');
+    const isAppCodeAsset = /\.(js|css|json)$/i.test(requestUrl.pathname);
 
-    if (isHtmlNavigation) {
+    if (isHtmlNavigation || isAppCodeAsset) {
       event.respondWith(
         fetch(request)
           .then((networkResponse) => {
-            if (networkResponse && networkResponse.ok) {
+            if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
               const copy = networkResponse.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
             }
             return networkResponse;
           })
           .catch(async () => {
-            const cachedPage = await caches.match(request);
-            if (cachedPage) {
-              return cachedPage;
+            const cached = await caches.match(request, { ignoreSearch: true });
+            if (cached) {
+              return cached;
             }
-            return caches.match('./index.html');
+            if (isHtmlNavigation) {
+              return caches.match('./index.html');
+            }
+            return new Response('Offline', { status: 503, statusText: 'Offline' });
           })
       );
       return;
     }
 
-    // Strategia cache-first con aggiornamento su cache miss per gli asset statici
+    // Strategia cache-first per icone e immagini statiche
     event.respondWith(
-      caches.match(request).then((cachedAsset) => {
+      caches.match(request, { ignoreSearch: true }).then((cachedAsset) => {
         if (cachedAsset) {
           return cachedAsset;
         }

@@ -8,7 +8,7 @@
  *   garantendo installabilità PWA e funzionamento offline immediato anche in locale.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=4';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 
@@ -71,7 +71,11 @@ async function registerStandaloneOfflineWorker() {
   }
 
   try {
-    await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    const reg = await navigator.serviceWorker.register('./sw.js', {
+      scope: './',
+      updateViaCache: 'none'
+    });
+    reg.update().catch(() => {});
   } catch (err) {
     console.warn('[PWA] Registrazione Service Worker offline non riuscita:', err);
   }
