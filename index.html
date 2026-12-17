@@ -173,7 +173,7 @@
             type="search"
             id="search-input"
             class="search-box__input"
-            placeholder="Es. Via Curiel, Corso Umberto, Contrada Buagimi, ZONA 8…"
+            placeholder="Es. Lenin, F16, B 12, Curiel, Buagimi, Zona 8…"
             autocomplete="off"
             spellcheck="false"
             aria-label="Cerca la tua via o zona"
@@ -188,6 +188,18 @@
             ×
           </button>
         </div>
+
+        <p id="search-hint" class="search-hint">
+          Puoi scrivere anche solo il nome o il codice (es. <strong>lenin</strong>, <strong>f16</strong>, <strong>b 12</strong>) senza «Via» o «Piazza».
+        </p>
+
+        <div
+          id="search-suggestions"
+          class="search-suggestions"
+          role="region"
+          aria-label="Vie e zone suggerite"
+          hidden
+        ></div>
 
         <div id="zones-container" class="cards-stack"></div>
       </section>

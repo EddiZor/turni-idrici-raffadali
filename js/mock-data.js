@@ -161,7 +161,7 @@ export function getMockScheduleData() {
       id: 'ZONA_8',
       tagKey: 'zone_ZONA_8',
       name: 'ZONA 8',
-      streets: 'Tratto compreso tra Via B/1 a Via B/9, Via Curiel, Via Don Minzoni, Via Alcide De Gasperi, Via Nenni',
+      streets: 'Tratto compreso tra Via B/1 a Via B/9, Via B/12, Via Lenin, Via Curiel, Via Don Minzoni, Via Alcide De Gasperi, Via Nenni',
       shifts: [
         makeTimeShift(dates[1], '8.00.00', '08:00'),
         makeTimeShift(dates[3], '8.00.00', '08:00'),
@@ -172,7 +172,7 @@ export function getMockScheduleData() {
       id: 'ZONA_9',
       tagKey: 'zone_ZONA_9',
       name: 'ZONA 9',
-      streets: 'Via Agrigento, Via Sicilia, Via Catania, Via Messina, Via Trapani, Via Siracusa, Via Enna',
+      streets: 'Via F/16, Via Agrigento, Via Sicilia, Via Catania, Via Messina, Via Trapani, Via Siracusa, Via Enna',
       shifts: [
         makeTimeShift(dates[2], '15.00.00', '15:00'),
         makeTimeShift(dates[5], '15.00.00', '15:00')

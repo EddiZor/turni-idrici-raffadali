@@ -16,6 +16,7 @@ import {
   isOfficialSheetConfigured
 } from './config.js';
 import { getMockScheduleData } from './mock-data.js';
+import { buildSearchIndex, searchZones } from './search.js';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -57,10 +58,12 @@ const WEEKDAY_SHORT_MAP = {
 
 const appState = {
   schedule: null,
+  searchIndex: [],
   sourceMode: 'loading', // 'live' | 'demo' | 'offline-cache' | 'error'
   cachedAt: null,
   favorites: [],
   searchQuery: '',
+  hideSuggestionsForQuery: '',
   deferredInstallPrompt: null,
   isRefreshing: false
 };
@@ -111,6 +114,8 @@ function cacheDomElements() {
 
   dom.searchInput = document.getElementById('search-input');
   dom.searchClearBtn = document.getElementById('search-clear-btn');
+  dom.searchHint = document.getElementById('search-hint');
+  dom.searchSuggestions = document.getElementById('search-suggestions');
   dom.zonesCount = document.getElementById('zones-count');
   dom.zonesContainer = document.getElementById('zones-container');
 
@@ -141,20 +146,48 @@ function bindEvents() {
 
   dom.searchInput.addEventListener('input', (event) => {
     appState.searchQuery = event.target.value;
+    appState.hideSuggestionsForQuery = '';
     dom.searchClearBtn.hidden = appState.searchQuery.trim().length === 0;
     renderAllZones();
   });
 
   dom.searchClearBtn.addEventListener('click', () => {
     appState.searchQuery = '';
+    appState.hideSuggestionsForQuery = '';
     dom.searchInput.value = '';
     dom.searchClearBtn.hidden = true;
     dom.searchInput.focus();
     renderAllZones();
   });
 
-  // Delega eventi per pulsanti preferiti e azioni onboarding
+  // Delega eventi per pulsanti preferiti, suggerimenti e azioni onboarding
   document.addEventListener('click', (event) => {
+    const suggestionBtn = event.target.closest('[data-action="select-suggestion"]');
+    if (suggestionBtn) {
+      const label = suggestionBtn.dataset.suggestionLabel || '';
+      const zoneId = suggestionBtn.dataset.zoneId || '';
+      if (label) {
+        appState.searchQuery = label;
+        appState.hideSuggestionsForQuery = label;
+        dom.searchInput.value = label;
+        dom.searchClearBtn.hidden = false;
+        renderAllZones();
+
+        if (zoneId) {
+          const card = dom.zonesContainer.querySelector(
+            `.zone-card[data-zone-id="${CSS.escape(zoneId)}"]`
+          );
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.remove('is-spotlight');
+            void card.offsetWidth;
+            card.classList.add('is-spotlight');
+          }
+        }
+      }
+      return;
+    }
+
     const favBtn = event.target.closest('[data-action="toggle-favorite"]');
     if (favBtn) {
       const zoneId = favBtn.dataset.zoneId;
@@ -575,6 +608,7 @@ function renderPushControls(state) {
  * ========================================================================== */
 
 function renderAll() {
+  appState.searchIndex = buildSearchIndex(appState.schedule?.zones || []);
   renderLastUpdate();
   renderFavorites();
   renderAllZones();
@@ -749,6 +783,84 @@ function renderFavoriteZoneCard(zone, dates) {
   `;
 }
 
+function renderSearchSuggestions(searchOutcome, dates) {
+  if (!dom.searchSuggestions) {
+    return;
+  }
+
+  const query = appState.searchQuery.trim();
+  const shouldHide =
+    query.length === 0 ||
+    appState.hideSuggestionsForQuery === query ||
+    searchOutcome.suggestions.length === 0;
+
+  if (dom.searchHint) {
+    dom.searchHint.hidden = query.length > 0;
+  }
+
+  if (shouldHide) {
+    dom.searchSuggestions.hidden = true;
+    dom.searchSuggestions.innerHTML = '';
+    return;
+  }
+
+  const zoneById = new Map((appState.schedule?.zones || []).map((z) => [z.id, z]));
+  const headingText = searchOutcome.hasOnlyFuzzy
+    ? 'Forse cercavi una di queste vie?'
+    : 'Corrispondenze trovate negli elenchi';
+
+  const itemsHtml = searchOutcome.suggestions
+    .map((item) => {
+      const zoneObj = zoneById.get(item.zoneId);
+      const nextInfo = zoneObj ? resolveNextShift(zoneObj.shifts, dates) : { kind: 'empty' };
+
+      let nextLabel = '';
+      if (nextInfo.kind === 'time') {
+        nextLabel = `${formatShortDate(nextInfo.shift.date)} • ${nextInfo.shift.timeFormatted}`;
+      } else if (nextInfo.kind === 'notice') {
+        nextLabel = 'Avviso';
+      }
+
+      let noteChip = '';
+      if (item.note) {
+        noteChip = `<span class="suggestion-item__note">${escapeHtml(item.note)}</span>`;
+      } else if (item.kind === 'fuzzy') {
+        noteChip = '<span class="suggestion-item__note">simile</span>';
+      }
+
+      const displayLabel = highlightText(item.label, query);
+
+      return `
+        <button
+          type="button"
+          class="suggestion-item"
+          data-action="select-suggestion"
+          data-zone-id="${escapeHtml(item.zoneId)}"
+          data-suggestion-label="${escapeHtml(item.label)}"
+        >
+          <span class="suggestion-item__main">
+            <span class="suggestion-item__label">${displayLabel}</span>
+            ${noteChip}
+          </span>
+          <span class="suggestion-item__meta">
+            <span class="suggestion-item__zone">${escapeHtml(item.zoneName)}</span>
+            ${nextLabel ? `<span class="suggestion-item__shift">${escapeHtml(nextLabel)}</span>` : ''}
+          </span>
+        </button>
+      `;
+    })
+    .join('');
+
+  dom.searchSuggestions.innerHTML = `
+    <div class="search-suggestions__header">
+      <span>${escapeHtml(headingText)}</span>
+      <span class="search-suggestions__tip">Tocca per selezionare</span>
+    </div>
+    <div class="search-suggestions__list">${itemsHtml}</div>
+  `;
+  dom.searchSuggestions.hidden = false;
+}
+
 function renderAllZones() {
   if (!appState.schedule) {
     return;
@@ -757,26 +869,24 @@ function renderAllZones() {
   const allZones = appState.schedule.zones || [];
   const dates = appState.schedule.dates || [];
   const query = appState.searchQuery.trim();
-  const normalizedQuery = normalizeForSearch(query);
+  const searchOutcome = searchZones(appState.searchIndex, query);
+  const filtered = searchOutcome.results;
 
-  const filtered = normalizedQuery
-    ? allZones.filter((zone) => {
-        const hayName = normalizeForSearch(zone.name);
-        const hayStreets = normalizeForSearch(zone.streets);
-        const terms = normalizedQuery.split(/\s+/).filter(Boolean);
-        return terms.every((t) => hayName.includes(t) || hayStreets.includes(t));
-      })
-    : allZones;
+  renderSearchSuggestions(searchOutcome, dates);
 
-  dom.zonesCount.textContent = query
-    ? `${filtered.length} di ${allZones.length} zone`
-    : `${allZones.length} zone`;
+  if (query) {
+    dom.zonesCount.textContent = searchOutcome.hasOnlyFuzzy
+      ? `${filtered.length} ${filtered.length === 1 ? 'proposta simile' : 'proposte simili'}`
+      : `${filtered.length} di ${allZones.length} zone`;
+  } else {
+    dom.zonesCount.textContent = `${allZones.length} zone`;
+  }
 
   if (filtered.length === 0) {
     dom.zonesContainer.innerHTML = `
       <div class="empty-state">
         <p class="empty-state__title">Nessuna zona trovata per «${escapeHtml(query)}»</p>
-        <p class="empty-state__hint">Prova con una parte del nome della via (es. «Curiel», «Umberto», «Buagimi») oppure il codice zona («11A»).</p>
+        <p class="empty-state__hint">Prova con il solo nome della via (es. «Lenin», «Curiel», «Umberto», «Buagimi»), un codice («F16», «B 12») o la zona («8», «11A»).</p>
       </div>
     `;
     return;
@@ -785,12 +895,12 @@ function renderAllZones() {
   const favSet = new Set(appState.favorites);
 
   dom.zonesContainer.innerHTML = filtered
-    .map((zone) => {
+    .map((entry) => {
+      const zone = entry.zone;
       const isFav = favSet.has(zone.id);
       const nextInfo = resolveNextShift(zone.shifts, dates);
-      const streetsMatch =
-        normalizedQuery.length > 0 &&
-        normalizeForSearch(zone.streets).includes(normalizedQuery.split(/\s+/)[0]);
+      const matchedStreets = entry.matchedStreets || [];
+      const streetsMatch = query.length > 0 && matchedStreets.length > 0;
 
       let summaryBadgeHtml = '<span class="mini-status mini-status--empty">Nessun turno</span>';
       if (nextInfo.kind === 'time') {
@@ -801,10 +911,29 @@ function renderAllZones() {
       }
 
       const highlightedName = highlightText(zone.name, query);
-      const highlightedStreets = highlightText(
-        zone.streets || 'Elenco vie non disponibile.',
-        query
-      );
+      const highlightedStreets = streetsMatch
+        ? highlightMatchedStreets(zone.streets || 'Elenco vie non disponibile.', matchedStreets, query)
+        : highlightText(zone.streets || 'Elenco vie non disponibile.', query);
+
+      let matchBannerHtml = '';
+      if (streetsMatch) {
+        const primary = matchedStreets[0];
+        const extraCount = matchedStreets.length - 1;
+        const prefixText =
+          primary.kind === 'fuzzy'
+            ? 'Corrispondenza simile'
+            : primary.kind === 'range'
+              ? 'Via nel tratto'
+              : 'Via trovata';
+        const noteText = primary.note ? ` (${primary.note})` : '';
+        const extraText = extraCount > 0 ? ` +${extraCount}` : '';
+        matchBannerHtml = `
+          <div class="match-banner${primary.kind === 'fuzzy' ? ' match-banner--fuzzy' : ''}">
+            <span class="match-banner__eyebrow">${escapeHtml(prefixText)}:</span>
+            <strong class="match-banner__street">${escapeHtml(primary.label)}${escapeHtml(noteText)}${escapeHtml(extraText)}</strong>
+          </div>
+        `;
+      }
 
       return `
         <article class="zone-card${isFav ? ' is-followed' : ''}" data-zone-id="${escapeHtml(zone.id)}">
@@ -825,6 +954,8 @@ function renderAllZones() {
               <span>${isFav ? 'Seguita' : 'Segui'}</span>
             </button>
           </div>
+
+          ${matchBannerHtml}
 
           ${renderWeekPills(zone, dates)}
 
@@ -1029,14 +1160,6 @@ function formatShortDate(label) {
  * UTILITY TESTUALI E UI
  * ========================================================================== */
 
-function normalizeForSearch(text) {
-  return String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
-
 function escapeHtml(text) {
   return String(text || '')
     .replace(/&/g, '&amp;')
@@ -1068,6 +1191,32 @@ function highlightText(sourceText, query) {
   }
 
   const pattern = new RegExp(`(${terms.map(escapeRegex).join('|')})`, 'gi');
+  const parts = raw.split(pattern);
+
+  return parts
+    .map((part, idx) =>
+      idx % 2 === 1
+        ? `<mark class="search-mark">${escapeHtml(part)}</mark>`
+        : escapeHtml(part)
+    )
+    .join('');
+}
+
+/**
+ * Evidenzia nell'elenco vie della zona le voci reali trovate dal motore di ricerca
+ * (funziona anche con errori di battitura, codici come "f16" -> "Via F/16" o intervalli "b5" -> "Via B/1 a Via B/9").
+ */
+function highlightMatchedStreets(streetsText, matchedStreets, query) {
+  const raw = String(streetsText || '');
+  const labels = Array.from(
+    new Set((matchedStreets || []).map((s) => s.label).filter(Boolean))
+  ).sort((a, b) => b.length - a.length);
+
+  if (labels.length === 0) {
+    return highlightText(raw, query);
+  }
+
+  const pattern = new RegExp(`(${labels.map(escapeRegex).join('|')})`, 'gi');
   const parts = raw.split(pattern);
 
   return parts

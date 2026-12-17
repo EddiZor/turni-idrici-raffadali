@@ -701,6 +701,190 @@ input {
   font-weight: 600;
 }
 
+.search-hint {
+  margin: -0.32rem 0 0;
+  padding: 0 0.2rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.search-hint strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Pannello suggerimenti rapidi / Forse cercavi */
+.search-suggestions {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.search-suggestions__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.search-suggestions__tip {
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+}
+
+.search-suggestions__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.suggestion-item {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
+  padding: 0.68rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.suggestion-item:first-child {
+  border-top: none;
+}
+
+.suggestion-item:hover,
+.suggestion-item:focus-visible {
+  background: var(--bg-surface-elevated);
+  outline: none;
+}
+
+.suggestion-item__main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.suggestion-item__label {
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.suggestion-item__note {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+  white-space: nowrap;
+}
+
+.suggestion-item__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.14rem;
+  flex-shrink: 0;
+}
+
+.suggestion-item__zone {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.5rem;
+  border-radius: 7px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  white-space: nowrap;
+}
+
+.suggestion-item__shift {
+  font-size: 0.71rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Banner corrispondenza via dentro la card zona */
+.match-banner {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.48rem 0.72rem;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  font-size: 0.81rem;
+  line-height: 1.35;
+}
+
+.match-banner--fuzzy {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.match-banner__eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--accent);
+}
+
+.match-banner--fuzzy .match-banner__eyebrow {
+  color: var(--warn-text);
+}
+
+.match-banner__street {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+@keyframes cardSpotlight {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent);
+    border-color: var(--accent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    border-color: var(--accent);
+  }
+  100% {
+    box-shadow: var(--shadow-card);
+  }
+}
+
+.zone-card.is-spotlight {
+  animation: cardSpotlight 1.2s ease-out;
+}
+
 /* ============================================================================
  * CARD ZONA & PROSSIMO TURNO
  * ========================================================================== */
