@@ -1544,6 +1544,85 @@ body.is-modal-open {
   border-top: 1px solid var(--border-subtle);
 }
 
+/* Card condivisione QR Code nelle Impostazioni */
+.share-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.95rem 1rem 1.1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.share-card__qr-area {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.share-card__qr-frame {
+  padding: 0.65rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid var(--accent-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+  line-height: 0;
+}
+
+.share-card__qr-img {
+  display: block;
+  width: min(220px, 64vw);
+  height: auto;
+  border-radius: 8px;
+}
+
+.share-card__url-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.35rem 0.72rem;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--accent-border);
+  max-width: 100%;
+}
+
+.share-card__url-mask {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  user-select: none;
+}
+
+.share-card__url-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.share-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.share-card__actions a.btn {
+  text-decoration: none;
+}
+
 /* ============================================================================
  * BARRA GIORNALIERA SCORREVOLE & LAMPEGGIO TENUE EROGAZIONE / RINVIO
  * ========================================================================== */

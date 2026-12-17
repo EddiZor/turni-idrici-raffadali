@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=10';
+import { CONFIG } from './config.js?v=11';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -233,6 +233,14 @@ const TRANSLATIONS = {
       'Chiudi l’altra scheda già aperta e poi premi di nuovo «Usa questa finestra».',
     dupCloseManualNote:
       'Se il browser non chiude automaticamente la scheda, chiudila manualmente e torna alla finestra già aperta.',
+
+    // Share QR card (Settings)
+    shareCardTitle: 'Condividi l’app (QR Code)',
+    shareCardDesc:
+      'Fai inquadrare questo QR Code dalla fotocamera di un altro smartphone o tablet per aprire e installare subito l’app.',
+    shareLinkBtn: 'Condividi link',
+    shareDownloadQrBtn: 'Scarica locandina QR',
+    toastLinkCopied: 'Link dell’app copiato negli appunti!',
 
     // Footer & Toasts
     footerNote:
@@ -475,6 +483,14 @@ const TRANSLATIONS = {
       'Please close the other open tab first, then tap “Use this window” again.',
     dupCloseManualNote:
       'If your browser does not close this tab automatically, close it manually and switch back to the open window.',
+
+    // Share QR card (Settings)
+    shareCardTitle: 'Share this app (QR Code)',
+    shareCardDesc:
+      'Let someone scan this QR Code with another smartphone or tablet camera to open and install the app right away.',
+    shareLinkBtn: 'Share link',
+    shareDownloadQrBtn: 'Download QR poster',
+    toastLinkCopied: 'App link copied to clipboard!',
 
     // Footer & Toasts
     footerNote:

@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=10" />
+  <link rel="stylesheet" href="./css/style.css?v=11" />
 </head>
 <body>
   <div class="app-shell">
@@ -395,6 +395,60 @@
           </div>
           <div id="sheet-settings-recovery" class="sheet-settings-recovery" hidden></div>
         </section>
+
+        <!-- Condivisione app tramite QR Code (funziona anche offline) -->
+        <section class="share-card" id="share-qr-card" aria-labelledby="share-qr-heading">
+          <div class="share-card__header">
+            <div class="push-card__title-line">
+              <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1" />
+                <rect x="14" y="3" width="7" height="7" rx="1" />
+                <rect x="3" y="14" width="7" height="7" rx="1" />
+                <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3" />
+              </svg>
+              <h3 id="share-qr-heading" class="push-card__title">Condividi l’app (QR Code)</h3>
+            </div>
+            <p id="share-qr-desc" class="push-card__desc">
+              Fai inquadrare questo QR Code dalla fotocamera di un altro smartphone o tablet per aprire e installare subito l’app.
+            </p>
+          </div>
+
+          <div class="share-card__qr-area">
+            <div class="share-card__qr-frame">
+              <img
+                src="./assets/qr-only.svg"
+                alt="QR Code Turni Idrici Raffadali"
+                width="220"
+                height="220"
+                class="share-card__qr-img"
+                loading="lazy"
+              />
+            </div>
+
+            <div class="share-card__url-pill" aria-label="Percorso applicazione">
+              <span class="share-card__url-mask" aria-hidden="true">••••••••</span>
+              <span class="share-card__url-path">/turni-idrici-raffadali/</span>
+            </div>
+
+            <div class="share-card__actions">
+              <button
+                type="button"
+                id="share-app-btn"
+                class="btn btn--secondary btn--sm"
+              >
+                Condividi link
+              </button>
+              <a
+                id="download-qr-btn"
+                href="./assets/qr-turni-idrici-raffadali.png"
+                download="QR-Turni-Idrici-Raffadali.png"
+                class="btn btn--ghost btn--sm"
+              >
+                Scarica locandina QR
+              </a>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -436,6 +490,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=10"></script>
+  <script type="module" src="./js/app.js?v=11"></script>
 </body>
 </html>

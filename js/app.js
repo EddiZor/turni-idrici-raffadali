@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=10';
+} from './config.js?v=11';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=10';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=10';
-import { getMockScheduleData } from './mock-data.js?v=10';
-import { buildSearchIndex, searchZones } from './search.js?v=10';
-import { initSingleInstanceGuard } from './single-instance.js?v=10';
+} from './i18n.js?v=11';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=11';
+import { getMockScheduleData } from './mock-data.js?v=11';
+import { buildSearchIndex, searchZones } from './search.js?v=11';
+import { initSingleInstanceGuard } from './single-instance.js?v=11';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=10';
+} from './geolocation.js?v=11';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=10';
+} from './push.js?v=11';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -232,6 +232,11 @@ function cacheDomElements() {
   dom.sheetRetryBtn = document.getElementById('sheet-retry-btn');
   dom.sheetSettingsRecovery = document.getElementById('sheet-settings-recovery');
 
+  dom.shareQrHeading = document.getElementById('share-qr-heading');
+  dom.shareQrDesc = document.getElementById('share-qr-desc');
+  dom.shareAppBtn = document.getElementById('share-app-btn');
+  dom.downloadQrBtn = document.getElementById('download-qr-btn');
+
   // Overlay singola istanza
   dom.duplicateOverlay = document.getElementById('duplicate-instance-overlay');
   dom.duplicateTitle = document.getElementById('duplicate-overlay-title');
@@ -325,6 +330,9 @@ function bindEvents() {
   dom.installBtn.addEventListener('click', handleInstallClick);
   if (dom.settingsInstallBtn) {
     dom.settingsInstallBtn.addEventListener('click', handleInstallClick);
+  }
+  if (dom.shareAppBtn) {
+    dom.shareAppBtn.addEventListener('click', handleShareApp);
   }
 
   dom.iosBannerClose.addEventListener('click', () => {
@@ -578,6 +586,10 @@ function applyStaticTranslations() {
   if (dom.settingsInstallBtn) dom.settingsInstallBtn.textContent = t('installApp');
   if (dom.sheetStatusHeading) dom.sheetStatusHeading.textContent = t('sheetStatusTitle');
   if (dom.sheetRetryBtn) dom.sheetRetryBtn.textContent = t('sheetRetryBtn');
+  if (dom.shareQrHeading) dom.shareQrHeading.textContent = t('shareCardTitle');
+  if (dom.shareQrDesc) dom.shareQrDesc.textContent = t('shareCardDesc');
+  if (dom.shareAppBtn) dom.shareAppBtn.textContent = t('shareLinkBtn');
+  if (dom.downloadQrBtn) dom.downloadQrBtn.textContent = t('shareDownloadQrBtn');
   renderInstallStatusUI();
 }
 
@@ -734,6 +746,38 @@ function setupOfficialSheetLink() {
   } else {
     dom.officialSheetLink.hidden = true;
   }
+}
+
+async function handleShareApp() {
+  const shareUrl = 'https://eddizor.github.io/turni-idrici-raffadali/';
+  const shareData = {
+    title: t('appTitle'),
+    text: `${t('appTitle')} — ${t('shareCardDesc')}`,
+    url: shareUrl
+  };
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return;
+      }
+    }
+  }
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(t('toastLinkCopied'));
+      return;
+    }
+  } catch {
+    // Fallback sotto
+  }
+
+  window.prompt(t('shareLinkBtn'), shareUrl);
 }
 
 /* ============================================================================
