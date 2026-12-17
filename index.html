@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Turni Idrici Raffadali — Orari Erogazione e Notifiche</title>
+  <meta
+    name="description"
+    content="Consulta i turni settimanali di erogazione idrica a Raffadali, trova subito la tua zona cercando la via e ricevi notifiche push automatiche."
+  />
+  <meta name="theme-color" content="#0b1117" />
+  <meta name="color-scheme" content="dark light" />
+
+  <!-- PWA Manifest e icone (solo percorsi relativi per GitHub Pages) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+
+  <!-- Supporto iOS Safari PWA (iOS 16.4+) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
+
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Intestazione compatta con controlli rapidi -->
+    <header class="app-header">
+      <div class="app-header__inner">
+        <div class="brand">
+          <img
+            src="./assets/icons/icon.svg"
+            alt=""
+            width="38"
+            height="38"
+            class="brand__logo"
+            aria-hidden="true"
+          />
+          <div class="brand__text">
+            <h1 class="brand__title">Turni Idrici Raffadali</h1>
+            <p class="brand__subtitle" id="last-update-label">Caricamento turni settimanali…</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="install-app-btn"
+            class="btn btn--install"
+            hidden
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+            </svg>
+            <span>Installa App</span>
+          </button>
+
+          <button
+            type="button"
+            id="refresh-btn"
+            class="icon-btn"
+            aria-label="Aggiorna turni dal foglio ufficiale"
+            title="Aggiorna turni"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36M21 4v5h-5" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="icon-btn"
+            aria-label="Attiva tema chiaro"
+            title="Cambia tema"
+          >
+            <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+            </svg>
+            <svg class="icon icon--moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Banner discreto Modalità Demo / Offline / Errore -->
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
+        <span class="status-banner__dot" aria-hidden="true"></span>
+        <span id="status-banner-text"></span>
+      </div>
+
+      <!-- Guida installazione iOS Safari (chiudibile) -->
+      <aside id="ios-install-banner" class="ios-banner" aria-label="Installazione su iPhone e iPad" hidden>
+        <div class="ios-banner__content">
+          <strong class="ios-banner__title">Installa su iPhone / iPad</strong>
+          <p class="ios-banner__text">
+            Tocca <strong>Condividi</strong>
+            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m0-12-4 4m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+            </svg>
+            e poi <strong>Aggiungi alla schermata Home</strong> per avere l’app subito pronta e attivare anche le notifiche.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="ios-banner-close"
+          class="ios-banner__close"
+          aria-label="Chiudi suggerimento iOS"
+        >
+          ×
+        </button>
+      </aside>
+
+      <!-- Gestione Notifiche Push integrata -->
+      <section class="push-card" id="push-card" aria-labelledby="push-heading">
+        <div class="push-card__row">
+          <div class="push-card__info">
+            <div class="push-card__title-line">
+              <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <h2 id="push-heading" class="push-card__title">Notifiche Push</h2>
+              <span id="push-status-badge" class="status-pill status-pill--neutral">Verifica…</span>
+            </div>
+            <p id="push-description" class="push-card__desc">
+              Ricevi un avviso sul telefono appena viene pubblicato un nuovo orario per le tue zone.
+            </p>
+          </div>
+
+          <button type="button" id="push-toggle-btn" class="btn btn--primary">
+            Attiva notifiche
+          </button>
+        </div>
+
+        <div id="push-denied-guide" class="push-denied-guide" hidden>
+          <strong>Come riattivare le notifiche bloccate:</strong>
+          <ol>
+            <li>Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.</li>
+            <li>Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.</li>
+            <li>Ricarica la pagina e premi di nuovo il pulsante qui sopra.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Sezione "Le tue zone" fissata in alto -->
+      <section class="section" aria-labelledby="favorites-heading">
+        <div class="section__header">
+          <h2 id="favorites-heading" class="section__title">Le tue zone</h2>
+          <span id="favorites-count" class="count-badge" aria-live="polite">0</span>
+        </div>
+        <div id="favorites-container" class="cards-stack"></div>
+      </section>
+
+      <!-- Ricerca istantanea + Tutte le zone -->
+      <section class="section" aria-labelledby="all-zones-heading">
+        <div class="section__header">
+          <h2 id="all-zones-heading" class="section__title">Cerca la tua via o zona</h2>
+          <span id="zones-count" class="count-badge" aria-live="polite">—</span>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-box__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            class="search-box__input"
+            placeholder="Es. Via Curiel, Corso Umberto, Contrada Buagimi, ZONA 8…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Cerca la tua via o zona"
+          />
+          <button
+            type="button"
+            id="search-clear-btn"
+            class="search-box__clear"
+            aria-label="Cancella ricerca"
+            hidden
+          >
+            ×
+          </button>
+        </div>
+
+        <div id="zones-container" class="cards-stack"></div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p class="app-footer__note">
+        Dati letti dal calendario settimanale dell’erogazione idrica del Comune di Raffadali.
+      </p>
+      <div class="app-footer__links">
+        <a
+          id="official-sheet-link"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-link"
+          hidden
+        >
+          Apri foglio Google ufficiale ↗
+        </a>
+        <span class="footer-meta">PWA installabile • Funziona anche offline</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast feedback azioni utente -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

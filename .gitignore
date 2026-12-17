@@ -1,0 +1,18 @@
+# File di sistema
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor e IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dipendenze locali / build future (es. Capacitor)
+node_modules/
+android/
+ios/
+.env
+.env.local
+*.log

@@ -1,0 +1,116 @@
+/**
+ * Turni Idrici Raffadali — Service Worker offline (cache-first asset + network-first HTML)
+ *
+ * Questo file viene usato sia:
+ * - direttamente in modalità offline/demo (quando OneSignal non è ancora configurato),
+ * - sia importato dentro OneSignalSDKWorker.js per ottenere un Service Worker unificato
+ *   sullo scope "./" senza conflitti tra due worker distinti.
+ */
+(() => {
+  'use strict';
+
+  const CACHE_NAME = 'turni-idrici-raffadali-v1';
+
+  const PRECACHE_ASSETS = [
+    './',
+    './index.html',
+    './manifest.json',
+    './css/style.css',
+    './js/config.js',
+    './js/mock-data.js',
+    './js/push.js',
+    './js/app.js',
+    './assets/icons/icon.svg',
+    './assets/icons/icon-192.png',
+    './assets/icons/icon-512.png'
+  ];
+
+  self.addEventListener('install', (event) => {
+    event.waitUntil(
+      caches
+        .open(CACHE_NAME)
+        .then((cache) => cache.addAll(PRECACHE_ASSETS))
+        .then(() => self.skipWaiting())
+    );
+  });
+
+  self.addEventListener('activate', (event) => {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => key.startsWith('turni-idrici-raffadali-') && key !== CACHE_NAME)
+              .map((key) => caches.delete(key))
+          )
+        )
+        .then(() => self.clients.claim())
+    );
+  });
+
+  self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+      self.skipWaiting();
+    }
+  });
+
+  self.addEventListener('fetch', (event) => {
+    const { request } = event;
+
+    // Intercetta solo richieste GET sullo stesso origin (lascia passare Apps Script e OneSignal)
+    if (request.method !== 'GET') {
+      return;
+    }
+
+    const requestUrl = new URL(request.url);
+    if (requestUrl.origin !== self.location.origin) {
+      return;
+    }
+
+    // Strategia network-first con fallback cache per le pagine HTML / navigazione
+    const acceptHeader = request.headers.get('accept') || '';
+    const isHtmlNavigation =
+      request.mode === 'navigate' ||
+      acceptHeader.includes('text/html') ||
+      requestUrl.pathname.endsWith('/');
+
+    if (isHtmlNavigation) {
+      event.respondWith(
+        fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.ok) {
+              const copy = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            }
+            return networkResponse;
+          })
+          .catch(async () => {
+            const cachedPage = await caches.match(request);
+            if (cachedPage) {
+              return cachedPage;
+            }
+            return caches.match('./index.html');
+          })
+      );
+      return;
+    }
+
+    // Strategia cache-first con aggiornamento su cache miss per gli asset statici
+    event.respondWith(
+      caches.match(request).then((cachedAsset) => {
+        if (cachedAsset) {
+          return cachedAsset;
+        }
+
+        return fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        });
+      })
+    );
+  });
+})();

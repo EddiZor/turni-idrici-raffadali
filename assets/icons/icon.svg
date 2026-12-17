@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Turni Idrici Raffadali">
+  <defs>
+    <radialGradient id="bg-grad" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#142636" />
+      <stop offset="100%" stop-color="#0b1117" />
+    </radialGradient>
+    <linearGradient id="drop-grad" x1="30%" y1="10%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#7dd3fc" />
+      <stop offset="48%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="shine-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sfondo full-bleed compatibile con icone maskable -->
+  <rect width="512" height="512" fill="url(#bg-grad)" />
+
+  <!-- Anello tecnico discreto dentro la safe-zone maskable -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#38bdf8" stroke-opacity="0.16" stroke-width="4" />
+
+  <!-- Onda/increspatura inferiore -->
+  <ellipse cx="256" cy="366" rx="92" ry="18" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="6" />
+  <ellipse cx="256" cy="366" rx="54" ry="10" fill="#38bdf8" fill-opacity="0.18" />
+
+  <!-- Goccia d'acqua centrale -->
+  <path
+    d="M256 122 C256 122 164 232 164 288 C164 338.8 205.2 380 256 380 C306.8 380 348 338.8 348 288 C348 232 256 122 256 122 Z"
+    fill="url(#drop-grad)"
+  />
+
+  <!-- Riflesso interno -->
+  <path
+    d="M214 274 C210 296 218 322 238 334 C226 318 225 294 232 270 C236 256 244 238 252 222 C233 240 218 258 214 274 Z"
+    fill="url(#shine-grad)"
+  />
+</svg>

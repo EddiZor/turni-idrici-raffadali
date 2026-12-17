@@ -1,0 +1,420 @@
+/**
+ * Turni Idrici Raffadali — Gestione Service Worker & Notifiche Push (OneSignal v16)
+ *
+ * Architettura anti-conflitto Service Worker:
+ * - Se OneSignal è configurato: usa il Service Worker unificato "./OneSignalSDKWorker.js"
+ *   sullo scope "./" (che integra sia OneSignal v16 che il precache offline di ./sw.js).
+ * - Se OneSignal NON è ancora configurato: registra direttamente "./sw.js" sullo scope "./"
+ *   garantendo installabilità PWA e funzionamento offline immediato anche in locale.
+ */
+
+import { CONFIG, isOneSignalConfigured } from './config.js';
+
+const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+
+let oneSignalInstance = null;
+let statusListener = null;
+let currentState = {
+  status: 'loading', // 'loading' | 'active' | 'inactive' | 'denied' | 'unconfigured' | 'ios_install_required' | 'unsupported'
+  subscribed: false,
+  permission: 'default',
+  syncedCount: 0
+};
+
+/**
+ * Rileva se il dispositivo è iOS/iPadOS.
+ */
+export function isIOSDevice() {
+  const ua = window.navigator.userAgent || '';
+  const isClassicIOS = /iPad|iPhone|iPod/i.test(ua);
+  const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  return isClassicIOS || isIPadOS;
+}
+
+/**
+ * Rileva se la PWA è aperta in modalità standalone (installata su Home).
+ */
+export function isStandaloneMode() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+/**
+ * Rileva iOS aperto dentro Safari (non installato su schermata Home).
+ */
+export function isIOSNonStandalone() {
+  return isIOSDevice() && !isStandaloneMode();
+}
+
+/**
+ * Restituisce lo stato corrente del modulo notifiche.
+ */
+export function getPushState() {
+  return { ...currentState };
+}
+
+function updateState(partial) {
+  currentState = { ...currentState, ...partial };
+  if (typeof statusListener === 'function') {
+    statusListener({ ...currentState });
+  }
+}
+
+/**
+ * Registra il Service Worker offline standalone (usato quando OneSignal non è configurato).
+ */
+async function registerStandaloneOfflineWorker() {
+  if (!('serviceWorker' in navigator)) {
+    return;
+  }
+
+  try {
+    await navigator.serviceWorker.register('./sw.js', { scope: './' });
+  } catch (err) {
+    console.warn('[PWA] Registrazione Service Worker offline non riuscita:', err);
+  }
+}
+
+/**
+ * Rimuove eventuale vecchio sw.js standalone prima di passare a OneSignalSDKWorker.js
+ * sullo stesso scope "./", evitando doppie registrazioni o worker obsoleti.
+ */
+async function cleanupLegacyStandaloneWorker() {
+  if (!('serviceWorker' in navigator)) {
+    return;
+  }
+
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    for (const reg of registrations) {
+      const scriptUrl =
+        (reg.active && reg.active.scriptURL) ||
+        (reg.installing && reg.installing.scriptURL) ||
+        (reg.waiting && reg.waiting.scriptURL) ||
+        '';
+      if (scriptUrl.endsWith('/sw.js')) {
+        await reg.unregister();
+      }
+    }
+  } catch {
+    // Non bloccante
+  }
+}
+
+/**
+ * Carica dinamicamente lo script OneSignal Web SDK v16 solo quando configurato.
+ */
+function loadOneSignalSdkScript() {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${ONESIGNAL_SDK_URL}"]`)) {
+      resolve();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = ONESIGNAL_SDK_URL;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Impossibile caricare OneSignal SDK v16.'));
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * Legge lo stato attuale di permesso e sottoscrizione da OneSignal v16.
+ */
+function computeOneSignalStatus(OneSignal) {
+  const permission =
+    typeof Notification !== 'undefined' ? Notification.permission : 'default';
+  const optedIn = Boolean(
+    OneSignal?.User?.PushSubscription?.optedIn
+  );
+  const subId = OneSignal?.User?.PushSubscription?.id;
+
+  if (permission === 'denied') {
+    return {
+      status: 'denied',
+      subscribed: false,
+      permission
+    };
+  }
+
+  if (permission === 'granted' && optedIn) {
+    return {
+      status: 'active',
+      subscribed: true,
+      permission,
+      subscriptionId: subId || null
+    };
+  }
+
+  return {
+    status: 'inactive',
+    subscribed: false,
+    permission
+  };
+}
+
+/**
+ * Inizializza Service Worker e OneSignal (se configurato).
+ *
+ * @param {{ onStatusChange?: Function, initialTagKeys?: string[] }} options
+ */
+export async function initPushAndServiceWorker({
+  onStatusChange,
+  initialTagKeys = []
+} = {}) {
+  statusListener = onStatusChange || null;
+
+  // Caso 1: OneSignal non ancora configurato -> registra sw.js offline e termina senza errori
+  if (!isOneSignalConfigured()) {
+    await registerStandaloneOfflineWorker();
+    updateState({
+      status: 'unconfigured',
+      subscribed: false,
+      permission: typeof Notification !== 'undefined' ? Notification.permission : 'default'
+    });
+    return;
+  }
+
+  // Caso 2: iOS Safari fuori dalla modalità Home Screen -> Web Push richiede installazione PWA
+  if (isIOSNonStandalone()) {
+    await registerStandaloneOfflineWorker();
+    updateState({
+      status: 'ios_install_required',
+      subscribed: false,
+      permission: 'default'
+    });
+    return;
+  }
+
+  // Caso 3: Browser senza supporto Service Worker / Push / Notification
+  if (
+    !('serviceWorker' in navigator) ||
+    !('PushManager' in window) ||
+    typeof Notification === 'undefined'
+  ) {
+    await registerStandaloneOfflineWorker();
+    updateState({
+      status: 'unsupported',
+      subscribed: false,
+      permission: 'default'
+    });
+    return;
+  }
+
+  // Caso 4: OneSignal configurato e browser compatibile -> usa Service Worker unificato
+  updateState({ status: 'loading' });
+
+  try {
+    await cleanupLegacyStandaloneWorker();
+    await loadOneSignalSdkScript();
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+    await new Promise((resolve) => {
+      window.OneSignalDeferred.push(async (OneSignal) => {
+        try {
+          await OneSignal.init({
+            appId: CONFIG.ONESIGNAL_APP_ID,
+            serviceWorkerPath: './OneSignalSDKWorker.js',
+            serviceWorkerParam: { scope: './' },
+            allowLocalhostAsSecureOrigin: true,
+            notifyButton: { enable: false }
+          });
+
+          oneSignalInstance = OneSignal;
+          const next = computeOneSignalStatus(OneSignal);
+          updateState(next);
+
+          // Ascolta variazioni di permesso e sottoscrizione in tempo reale
+          OneSignal.User.PushSubscription.addEventListener('change', () => {
+            updateState(computeOneSignalStatus(OneSignal));
+          });
+
+          OneSignal.Notifications.addEventListener('permissionChange', () => {
+            updateState(computeOneSignalStatus(OneSignal));
+          });
+
+          // Se già attivo, allinea subito i tag delle zone preferite
+          if (next.subscribed && initialTagKeys.length > 0) {
+            await syncZoneTags(initialTagKeys);
+          }
+        } catch (initErr) {
+          console.warn('[Push] Errore inizializzazione OneSignal, fallback a SW offline:', initErr);
+          await registerStandaloneOfflineWorker();
+          updateState({
+            status: 'unsupported',
+            subscribed: false
+          });
+        } finally {
+          resolve();
+        }
+      });
+    });
+  } catch (err) {
+    console.warn('[Push] Impossibile caricare OneSignal, attivo SW offline:', err);
+    await registerStandaloneOfflineWorker();
+    updateState({
+      status: 'inactive',
+      subscribed: false
+    });
+  }
+}
+
+/**
+ * Attiva o disattiva le notifiche push per il dispositivo corrente.
+ *
+ * @param {string[]} favoriteTagKeys Elenco tagKey preferiti (es. ["zone_ZONA_8"])
+ * @returns {Promise<{ ok: boolean, status: string, message: string }>}
+ */
+export async function togglePushNotifications(favoriteTagKeys = []) {
+  if (!isOneSignalConfigured()) {
+    return {
+      ok: false,
+      status: 'unconfigured',
+      message: 'Configura ONESIGNAL_APP_ID in js/config.js per attivare le notifiche push.'
+    };
+  }
+
+  if (isIOSNonStandalone()) {
+    return {
+      ok: false,
+      status: 'ios_install_required',
+      message: 'Su iPhone/iPad aggiungi prima l\'app alla schermata Home.'
+    };
+  }
+
+  if (!oneSignalInstance) {
+    return {
+      ok: false,
+      status: currentState.status,
+      message: 'Servizio notifiche non disponibile in questo momento.'
+    };
+  }
+
+  if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+    updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+    return {
+      ok: false,
+      status: 'denied',
+      message: 'Permesso notifiche bloccato dal browser.'
+    };
+  }
+
+  try {
+    if (currentState.subscribed) {
+      await oneSignalInstance.User.PushSubscription.optOut();
+      const next = computeOneSignalStatus(oneSignalInstance);
+      updateState(next);
+      return {
+        ok: true,
+        status: next.status,
+        message: 'Notifiche push disattivate su questo dispositivo.'
+      };
+    }
+
+    // Richiede permesso se non ancora concesso e attiva la sottoscrizione
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+      await oneSignalInstance.Notifications.requestPermission();
+    }
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+      return {
+        ok: false,
+        status: 'denied',
+        message: 'Permesso notifiche negato. Puoi riattivarlo dalle impostazioni del browser.'
+      };
+    }
+
+    await oneSignalInstance.User.PushSubscription.optIn();
+    const next = computeOneSignalStatus(oneSignalInstance);
+    updateState(next);
+
+    if (next.subscribed) {
+      await syncZoneTags(favoriteTagKeys);
+      return {
+        ok: true,
+        status: next.status,
+        message:
+          favoriteTagKeys.length > 0
+            ? 'Notifiche attivate e sincronizzate con le tue zone preferite.'
+            : 'Notifiche attivate. Aggiungi una o più zone preferite per ricevere gli avvisi.'
+      };
+    }
+
+    return {
+      ok: false,
+      status: next.status,
+      message: 'Attivazione notifiche non completata.'
+    };
+  } catch (err) {
+    console.warn('[Push] Errore durante toggle notifiche:', err);
+    return {
+      ok: false,
+      status: currentState.status,
+      message: 'Impossibile aggiornare lo stato delle notifiche. Riprova.'
+    };
+  }
+}
+
+/**
+ * Sincronizza automaticamente i tag OneSignal (es. zone_ZONA_8: "true")
+ * aggiungendo le nuove zone preferite e rimuovendo quelle tolte dai preferiti.
+ *
+ * @param {string[]} activeTagKeys Elenco completo dei tagKey attualmente nei preferiti
+ */
+export async function syncZoneTags(activeTagKeys = []) {
+  const uniqueActive = Array.from(new Set(activeTagKeys.filter(Boolean)));
+  const prevSynced = readPreviouslySyncedTags();
+
+  const toAdd = {};
+  for (const key of uniqueActive) {
+    toAdd[key] = 'true';
+  }
+
+  const toRemove = prevSynced.filter((key) => !uniqueActive.includes(key));
+
+  // Se OneSignal non è attivo/configurato, aggiorna solo il conteggio locale
+  if (!oneSignalInstance || !isOneSignalConfigured()) {
+    updateState({ syncedCount: uniqueActive.length });
+    return false;
+  }
+
+  try {
+    if (Object.keys(toAdd).length > 0) {
+      await oneSignalInstance.User.addTags(toAdd);
+    }
+    if (toRemove.length > 0) {
+      await oneSignalInstance.User.removeTags(toRemove);
+    }
+
+    writePreviouslySyncedTags(uniqueActive);
+    updateState({ syncedCount: uniqueActive.length });
+    return true;
+  } catch (err) {
+    console.warn('[Push] Sincronizzazione tag OneSignal non riuscita:', err);
+    return false;
+  }
+}
+
+function readPreviouslySyncedTags() {
+  try {
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.SYNCED_TAGS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePreviouslySyncedTags(tags) {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.SYNCED_TAGS, JSON.stringify(tags));
+  } catch {
+    // Ignora errori quota localStorage
+  }
+}
