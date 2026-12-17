@@ -34,8 +34,9 @@ const ITALIAN_MONTHS = [
 ];
 
 /**
- * Genera 8 etichette data consecutive (da 2 giorni fa a +5 giorni) nel formato
- * della scheda SETTIMANALE.
+ * Genera 15 etichette data consecutive (da 4 giorni fa a +10 giorni) nel formato
+ * della scheda SETTIMANALE, così da testare lo scorrimento orizzontale verso
+ * giorni passati e futuri (con oggi all'indice 4, allineato nella 3ª colonna visibile).
  *
  * @returns {string[]}
  */
@@ -44,7 +45,7 @@ function generateDemoWeekDates() {
   const base = new Date();
   base.setHours(12, 0, 0, 0);
 
-  for (let offset = -2; offset <= 5; offset++) {
+  for (let offset = -4; offset <= 10; offset++) {
     const d = new Date(base);
     d.setDate(base.getDate() + offset);
     const label = `${ITALIAN_DAYS[d.getDay()]} ${d.getDate()} ${ITALIAN_MONTHS[d.getMonth()]}`;
@@ -83,6 +84,7 @@ function makeNoticeShift(date, rawValue) {
 export function getMockScheduleData() {
   const dates = generateDemoWeekDates();
 
+  // Indici date: 0..3 = passati (-4..-1), 4 = OGGI, 5..14 = futuri (+1..+10)
   const zones = [
     {
       id: 'ZONA_1',
@@ -90,9 +92,10 @@ export function getMockScheduleData() {
       name: 'ZONA 1',
       streets: 'Corso Umberto (tratto alto), Piazza Progresso, Via Roma, Via Garibaldi, Via Cavour, Cortile San Giuseppe',
       shifts: [
-        makeTimeShift(dates[0], '8.00.00', '08:00'),
-        makeTimeShift(dates[3], '8.00.00', '08:00'),
-        makeTimeShift(dates[6], '8.00.00', '08:00')
+        makeTimeShift(dates[2], '8.00.00', '08:00'),
+        makeTimeShift(dates[5], '8.00.00', '08:00'),
+        makeTimeShift(dates[8], '8.00.00', '08:00'),
+        makeTimeShift(dates[11], '8.00.00', '08:00')
       ]
     },
     {
@@ -101,8 +104,10 @@ export function getMockScheduleData() {
       name: 'ZONA 2',
       streets: 'Via Nazionale (parte nord), Via Porta Palermo, Via Matteotti, Via Mazzini, Via Gramsci, Via Crispi',
       shifts: [
-        makeTimeShift(dates[1], '8.30.00', '08:30'),
-        makeTimeShift(dates[4], '8.30.00', '08:30')
+        makeTimeShift(dates[0], '8.30.00', '08:30'),
+        makeTimeShift(dates[3], '8.30.00', '08:30'),
+        makeTimeShift(dates[6], '8.30.00', '08:30'),
+        makeTimeShift(dates[10], '8.30.00', '08:30')
       ]
     },
     {
@@ -111,8 +116,10 @@ export function getMockScheduleData() {
       name: 'ZONA 3',
       streets: 'Via Porta Agrigento, Via Fiume, Via Piave, Via Cesare Battisti, Via Dante Alighieri, Largo Rosario',
       shifts: [
-        makeTimeShift(dates[2], '7.30.00', '07:30'),
-        makeTimeShift(dates[5], '7.30.00', '07:30')
+        makeTimeShift(dates[1], '7.30.00', '07:30'),
+        makeTimeShift(dates[4], '7.30.00', '07:30'),
+        makeTimeShift(dates[7], '7.30.00', '07:30'),
+        makeTimeShift(dates[11], '7.30.00', '07:30')
       ]
     },
     {
@@ -121,9 +128,10 @@ export function getMockScheduleData() {
       name: 'ZONA 4',
       streets: 'Via Marconi, Via Salemi, Via Santa Elisabetta, Via San Vito, Traversa San Vito, Vicolo Cappuccini',
       shifts: [
-        makeTimeShift(dates[0], '14.00.00', '14:00'),
-        makeNoticeShift(dates[3], 'Rinviato per guasto condotta'),
-        makeTimeShift(dates[5], '14.30.00', '14:30')
+        makeTimeShift(dates[2], '14.00.00', '14:00'),
+        makeNoticeShift(dates[5], 'Rinviato per guasto condotta'),
+        makeTimeShift(dates[7], '14.30.00', '14:30'),
+        makeTimeShift(dates[11], '14.00.00', '14:00')
       ]
     },
     {
@@ -132,8 +140,10 @@ export function getMockScheduleData() {
       name: 'ZONA 5',
       streets: 'Via Papa Giovanni XXIII, Via Aldo Moro, Via Enrico Berlinguer, Via Sandro Pertini, Piazza Europa',
       shifts: [
-        makeTimeShift(dates[1], '14.00.00', '14:00'),
-        makeTimeShift(dates[4], '14.00.00', '14:00')
+        makeTimeShift(dates[0], '14.00.00', '14:00'),
+        makeTimeShift(dates[3], '14.00.00', '14:00'),
+        makeTimeShift(dates[6], '14.00.00', '14:00'),
+        makeTimeShift(dates[9], '14.00.00', '14:00')
       ]
     },
     {
@@ -142,8 +152,10 @@ export function getMockScheduleData() {
       name: 'ZONA 6',
       streets: 'Via Leonardo Sciascia, Via Luigi Pirandello, Via Giovanni Verga, Via Quasimodo, Via Ungaretti',
       shifts: [
-        makeTimeShift(dates[2], '13.30.00', '13:30'),
-        makeTimeShift(dates[6], '13.30.00', '13:30')
+        makeTimeShift(dates[1], '13.30.00', '13:30'),
+        makeTimeShift(dates[4], '13.30.00', '13:30'),
+        makeTimeShift(dates[8], '13.30.00', '13:30'),
+        makeTimeShift(dates[12], '13.30.00', '13:30')
       ]
     },
     {
@@ -152,9 +164,10 @@ export function getMockScheduleData() {
       name: 'ZONA 7',
       streets: 'Via Madonna degli Infermi, Via Cappuccini, Via Calvario, Via San Domenico, Via Crocifisso',
       shifts: [
-        makeTimeShift(dates[0], '9.00.00', '09:00'),
-        makeTimeShift(dates[3], '9.00.00', '09:00'),
-        makeTimeShift(dates[7], '9.00.00', '09:00')
+        makeTimeShift(dates[2], '9.00.00', '09:00'),
+        makeTimeShift(dates[5], '9.00.00', '09:00'),
+        makeTimeShift(dates[9], '9.00.00', '09:00'),
+        makeTimeShift(dates[13], '9.00.00', '09:00')
       ]
     },
     {
@@ -163,9 +176,11 @@ export function getMockScheduleData() {
       name: 'ZONA 8',
       streets: 'Tratto compreso tra Via B/1 a Via B/9, Via B/12, Via Lenin, Via Curiel, Via Don Minzoni, Via Alcide De Gasperi, Via Nenni',
       shifts: [
-        makeTimeShift(dates[1], '8.00.00', '08:00'),
+        makeTimeShift(dates[0], '8.00.00', '08:00'),
         makeTimeShift(dates[3], '8.00.00', '08:00'),
-        makeTimeShift(dates[6], '8.00.00', '08:00')
+        makeTimeShift(dates[5], '8.00.00', '08:00'),
+        makeTimeShift(dates[8], '8.00.00', '08:00'),
+        makeTimeShift(dates[12], '8.00.00', '08:00')
       ]
     },
     {
@@ -174,8 +189,10 @@ export function getMockScheduleData() {
       name: 'ZONA 9',
       streets: 'Via F/16, Via Agrigento, Via Sicilia, Via Catania, Via Messina, Via Trapani, Via Siracusa, Via Enna',
       shifts: [
-        makeTimeShift(dates[2], '15.00.00', '15:00'),
-        makeTimeShift(dates[5], '15.00.00', '15:00')
+        makeTimeShift(dates[1], '15.00.00', '15:00'),
+        makeTimeShift(dates[4], '15.00.00', '15:00'),
+        makeTimeShift(dates[7], '15.00.00', '15:00'),
+        makeTimeShift(dates[11], '15.00.00', '15:00')
       ]
     },
     {
@@ -184,9 +201,10 @@ export function getMockScheduleData() {
       name: 'ZONA 10',
       streets: 'Via dello Sport, Via Stadio, Via delle Ginestre, Via degli Ulivi, Via dei Mandorli, Contrada Piana',
       shifts: [
-        makeTimeShift(dates[1], '15.30.00', '15:30'),
-        makeTimeShift(dates[4], '15.30.00', '15:30'),
-        makeTimeShift(dates[7], '15.30.00', '15:30')
+        makeTimeShift(dates[3], '15.30.00', '15:30'),
+        makeTimeShift(dates[6], '15.30.00', '15:30'),
+        makeTimeShift(dates[9], '15.30.00', '15:30'),
+        makeTimeShift(dates[13], '15.30.00', '15:30')
       ]
     },
     {
@@ -195,8 +213,10 @@ export function getMockScheduleData() {
       name: 'ZONA 11A',
       streets: 'Contrada Buagimi (lato est), Via Buagimi, Strada Vicinale Santa Lucia, Case sparse zona alta',
       shifts: [
-        makeTimeShift(dates[2], '8.00.00', '08:00'),
-        makeTimeShift(dates[5], '8.00.00', '08:00')
+        makeTimeShift(dates[1], '8.00.00', '08:00'),
+        makeTimeShift(dates[4], '8.00.00', '08:00'),
+        makeTimeShift(dates[7], '8.00.00', '08:00'),
+        makeTimeShift(dates[10], '8.00.00', '08:00')
       ]
     },
     {
@@ -205,8 +225,10 @@ export function getMockScheduleData() {
       name: 'ZONA 11B',
       streets: 'Contrada Modaccamo, Via Modaccamo, Strada Provinciale 17 (tratto Raffadali-Joppolo), Traversa A',
       shifts: [
-        makeNoticeShift(dates[2], 'Rinviato per manutenzione serbatoio'),
-        makeTimeShift(dates[4], '9.30.00', '09:30')
+        makeTimeShift(dates[1], '9.30.00', '09:30'),
+        makeNoticeShift(dates[4], 'Rinviato per manutenzione serbatoio'),
+        makeTimeShift(dates[6], '9.30.00', '09:30'),
+        makeTimeShift(dates[10], '9.30.00', '09:30')
       ]
     },
     {
@@ -215,8 +237,10 @@ export function getMockScheduleData() {
       name: 'ZONA 11C',
       streets: 'Contrada Guastanella, Via Monte Guastanella, Strada Vicinale San Nicola, Traversa B',
       shifts: [
-        makeTimeShift(dates[3], '14.00.00', '14:00'),
-        makeTimeShift(dates[6], '14.00.00', '14:00')
+        makeTimeShift(dates[2], '14.00.00', '14:00'),
+        makeTimeShift(dates[5], '14.00.00', '14:00'),
+        makeTimeShift(dates[8], '14.00.00', '14:00'),
+        makeTimeShift(dates[12], '14.00.00', '14:00')
       ]
     },
     {
@@ -232,8 +256,10 @@ export function getMockScheduleData() {
       name: 'ZONA 12',
       streets: 'Via Cattolica Eraclea, Via Montallegro, Via Siculiana, Via Realmonte, Zona Artigianale',
       shifts: [
-        makeTimeShift(dates[0], '16.00.00', '16:00'),
-        makeTimeShift(dates[4], '16.00.00', '16:00')
+        makeTimeShift(dates[2], '16.00.00', '16:00'),
+        makeTimeShift(dates[6], '16.00.00', '16:00'),
+        makeTimeShift(dates[10], '16.00.00', '16:00'),
+        makeTimeShift(dates[14], '16.00.00', '16:00')
       ]
     }
   ];

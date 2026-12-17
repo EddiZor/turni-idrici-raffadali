@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=4" />
+  <link rel="stylesheet" href="./css/style.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
@@ -39,7 +39,7 @@
             aria-hidden="true"
           />
           <div class="brand__text">
-            <h1 class="brand__title">Turni Idrici Raffadali</h1>
+            <h1 class="brand__title" id="brand-title">Turni Idrici Raffadali</h1>
             <p class="brand__subtitle" id="last-update-label">Caricamento turni settimanali…</p>
           </div>
         </div>
@@ -54,7 +54,34 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
             </svg>
-            <span>Installa App</span>
+            <span id="install-app-label">Installa App</span>
+          </button>
+
+          <!-- Bandierina lingua IT / EN -->
+          <button
+            type="button"
+            id="lang-toggle-btn"
+            class="lang-btn"
+            aria-label="Passa alla lingua inglese"
+            title="Cambia lingua (IT / EN)"
+          >
+            <span class="flag-icon flag-icon--it" aria-hidden="true">
+              <svg viewBox="0 0 24 16">
+                <rect width="8" height="16" x="0" fill="#009246" />
+                <rect width="8" height="16" x="8" fill="#ffffff" />
+                <rect width="8" height="16" x="16" fill="#ce2b37" />
+              </svg>
+            </span>
+            <span class="flag-icon flag-icon--en" aria-hidden="true">
+              <svg viewBox="0 0 24 16">
+                <rect width="24" height="16" fill="#012169" />
+                <path d="M0 0L24 16M24 0L0 16" stroke="#ffffff" stroke-width="3.2" />
+                <path d="M0 0L24 16M24 0L0 16" stroke="#c8102e" stroke-width="1.6" />
+                <path d="M12 0V16M0 8H24" stroke="#ffffff" stroke-width="5" />
+                <path d="M12 0V16M0 8H24" stroke="#c8102e" stroke-width="2.8" />
+              </svg>
+            </span>
+            <span class="lang-btn__code" id="lang-btn-code">IT</span>
           </button>
 
           <button
@@ -74,7 +101,7 @@
             id="theme-toggle-btn"
             class="icon-btn"
             aria-label="Attiva tema chiaro"
-            title="Cambia tema"
+            title="Passa al tema chiaro"
           >
             <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
@@ -82,6 +109,22 @@
             </svg>
             <svg class="icon icon--moon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+            </svg>
+          </button>
+
+          <!-- Ingranaggio Impostazioni -->
+          <button
+            type="button"
+            id="settings-btn"
+            class="icon-btn"
+            aria-label="Apri impostazioni (notifiche, GPS, stato foglio)"
+            aria-haspopup="dialog"
+            aria-controls="settings-modal"
+            title="Impostazioni"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
             </svg>
           </button>
         </div>
@@ -92,19 +135,32 @@
       <!-- Banner discreto Modalità Demo / Offline / Errore -->
       <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
         <span class="status-banner__dot" aria-hidden="true"></span>
-        <span id="status-banner-text"></span>
+        <span id="status-banner-text" class="status-banner__text"></span>
+        <button
+          type="button"
+          id="status-banner-help-btn"
+          class="status-banner__action"
+          data-action="toggle-sheet-recovery"
+          hidden
+        >
+          Come risolvere
+        </button>
       </div>
+
+      <!-- Pannello guida soluzione in caso di errore di accesso al foglio Google -->
+      <section
+        id="sheet-recovery-panel"
+        class="recovery-card"
+        aria-live="polite"
+        hidden
+      ></section>
 
       <!-- Guida installazione iOS Safari (chiudibile) -->
       <aside id="ios-install-banner" class="ios-banner" aria-label="Installazione su iPhone e iPad" hidden>
         <div class="ios-banner__content">
-          <strong class="ios-banner__title">Installa su iPhone / iPad</strong>
-          <p class="ios-banner__text">
-            Tocca <strong>Condividi</strong>
-            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m0-12-4 4m4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
-            </svg>
-            e poi <strong>Aggiungi alla schermata Home</strong> per avere l’app subito pronta e attivare anche le notifiche.
+          <strong class="ios-banner__title" id="ios-banner-title">Installa su iPhone / iPad</strong>
+          <p class="ios-banner__text" id="ios-banner-text">
+            Tocca <strong>Condividi</strong> e poi <strong>Aggiungi alla schermata Home</strong> per avere l’app subito pronta e attivare anche le notifiche.
           </p>
         </div>
         <button
@@ -116,72 +172,6 @@
           ×
         </button>
       </aside>
-
-      <!-- Gestione Notifiche Push integrata -->
-      <section class="push-card" id="push-card" aria-labelledby="push-heading">
-        <div class="push-card__row">
-          <div class="push-card__info">
-            <div class="push-card__title-line">
-              <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              <h2 id="push-heading" class="push-card__title">Notifiche Push</h2>
-              <span id="push-status-badge" class="status-pill status-pill--neutral">Verifica…</span>
-            </div>
-            <p id="push-description" class="push-card__desc">
-              Ricevi un avviso sul telefono appena viene pubblicato un nuovo orario per le tue zone.
-            </p>
-          </div>
-
-          <button type="button" id="push-toggle-btn" class="btn btn--primary">
-            Attiva notifiche
-          </button>
-        </div>
-
-        <div id="push-denied-guide" class="push-denied-guide" hidden>
-          <strong>Come riattivare le notifiche bloccate:</strong>
-          <ol>
-            <li>Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.</li>
-            <li>Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.</li>
-            <li>Ricarica la pagina e premi di nuovo il pulsante qui sopra.</li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- Geolocalizzazione opzionale (disattivata di default) -->
-      <section class="geo-card" id="geo-card" aria-labelledby="geo-heading">
-        <div class="geo-card__row">
-          <div class="geo-card__info">
-            <div class="geo-card__title-line">
-              <svg class="icon geo-card__icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
-                <circle cx="12" cy="11" r="2.2" />
-              </svg>
-              <h2 id="geo-heading" class="geo-card__title">Geolocalizzazione</h2>
-              <span id="geo-status-badge" class="status-pill status-pill--neutral">Disattivata</span>
-            </div>
-            <p id="geo-description" class="geo-card__desc">
-              Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.
-            </p>
-          </div>
-
-          <div class="geo-card__actions">
-            <button type="button" id="geo-detect-btn" class="btn btn--secondary btn--sm" hidden>
-              Rileva posizione
-            </button>
-            <button
-              type="button"
-              id="geo-toggle-btn"
-              class="btn btn--ghost btn--sm"
-              aria-pressed="false"
-            >
-              Attiva GPS
-            </button>
-          </div>
-        </div>
-
-        <div id="geo-result" class="geo-result" role="status" aria-live="polite" hidden></div>
-      </section>
 
       <!-- Sezione "Le tue zone" fissata in alto -->
       <section class="section" aria-labelledby="favorites-heading">
@@ -241,7 +231,7 @@
     </main>
 
     <footer class="app-footer">
-      <p class="app-footer__note">
+      <p class="app-footer__note" id="footer-note">
         Dati letti dal calendario settimanale dell’erogazione idrica del Comune di Raffadali.
       </p>
       <div class="app-footer__links">
@@ -255,9 +245,134 @@
         >
           Apri foglio Google ufficiale ↗
         </a>
-        <span class="footer-meta">PWA installabile • Funziona anche offline</span>
+        <span class="footer-meta" id="footer-meta">PWA installabile • Funziona anche offline</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Pagina / Pannello Impostazioni (Notifiche Push, Geolocalizzazione, Stato Foglio Google) -->
+  <div
+    id="settings-modal"
+    class="settings-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-heading"
+    hidden
+  >
+    <div class="settings-modal__backdrop" data-action="close-settings"></div>
+    <div class="settings-modal__panel">
+      <header class="settings-modal__header">
+        <div>
+          <h2 id="settings-heading" class="settings-modal__title">Impostazioni</h2>
+          <p id="settings-subtitle" class="settings-modal__subtitle">
+            Gestisci notifiche, posizione GPS e stato del collegamento al foglio Google.
+          </p>
+        </div>
+        <button
+          type="button"
+          id="settings-close-btn"
+          class="btn btn--ghost btn--sm"
+          data-action="close-settings"
+          aria-label="Chiudi impostazioni"
+        >
+          Chiudi
+        </button>
+      </header>
+
+      <div class="settings-modal__body">
+        <!-- Gestione Notifiche Push integrata -->
+        <section class="push-card" id="push-card" aria-labelledby="push-heading">
+          <div class="push-card__row">
+            <div class="push-card__info">
+              <div class="push-card__title-line">
+                <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <h3 id="push-heading" class="push-card__title">Notifiche Push</h3>
+                <span id="push-status-badge" class="status-pill status-pill--neutral">Verifica…</span>
+              </div>
+              <p id="push-description" class="push-card__desc">
+                Ricevi un avviso sul telefono appena viene pubblicato un nuovo orario per le tue zone.
+              </p>
+            </div>
+
+            <button type="button" id="push-toggle-btn" class="btn btn--primary">
+              Attiva notifiche
+            </button>
+          </div>
+
+          <div id="push-denied-guide" class="push-denied-guide" hidden>
+            <strong id="push-denied-title">Come riattivare le notifiche bloccate:</strong>
+            <ol>
+              <li id="push-denied-step1">Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.</li>
+              <li id="push-denied-step2">Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.</li>
+              <li id="push-denied-step3">Ricarica la pagina e premi di nuovo il pulsante qui sopra.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Geolocalizzazione opzionale (disattivata di default) -->
+        <section class="geo-card" id="geo-card" aria-labelledby="geo-heading">
+          <div class="geo-card__row">
+            <div class="geo-card__info">
+              <div class="geo-card__title-line">
+                <svg class="icon geo-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                  <circle cx="12" cy="11" r="2.2" />
+                </svg>
+                <h3 id="geo-heading" class="geo-card__title">Geolocalizzazione</h3>
+                <span id="geo-status-badge" class="status-pill status-pill--neutral">Disattivata</span>
+              </div>
+              <p id="geo-description" class="geo-card__desc">
+                Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.
+              </p>
+            </div>
+
+            <div class="geo-card__actions">
+              <button type="button" id="geo-detect-btn" class="btn btn--secondary btn--sm" hidden>
+                Rileva posizione
+              </button>
+              <button
+                type="button"
+                id="geo-toggle-btn"
+                class="btn btn--ghost btn--sm"
+                aria-pressed="false"
+              >
+                Attiva GPS
+              </button>
+            </div>
+          </div>
+
+          <div id="geo-result" class="geo-result" role="status" aria-live="polite" hidden></div>
+        </section>
+
+        <!-- Stato collegamento Foglio Google e diagnostica -->
+        <section class="sheet-card" id="sheet-status-card" aria-labelledby="sheet-status-heading">
+          <div class="sheet-card__row">
+            <div class="sheet-card__info">
+              <div class="push-card__title-line">
+                <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                  <path d="M14 2v6h6M8 13h8M8 17h8M8 9h2" />
+                </svg>
+                <h3 id="sheet-status-heading" class="push-card__title">Collegamento Foglio Google</h3>
+                <span id="sheet-status-badge" class="status-pill status-pill--neutral">—</span>
+              </div>
+              <p id="sheet-status-desc" class="push-card__desc"></p>
+            </div>
+            <button
+              type="button"
+              id="sheet-retry-btn"
+              class="btn btn--secondary btn--sm"
+              data-action="retry-load"
+            >
+              Riprova connessione
+            </button>
+          </div>
+          <div id="sheet-settings-recovery" class="sheet-settings-recovery" hidden></div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <!-- Overlay blocco doppia esecuzione sullo stesso dispositivo -->
@@ -297,6 +412,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>

@@ -2,28 +2,37 @@
  * Turni Idrici Raffadali — Logica principale PWA (Vanilla ES6+)
  *
  * Gestisce:
- * - Caricamento dati da Google Apps Script con cache offline in localStorage e Modalità Demo.
- * - Ricerca istantanea per nome zona o via con evidenziazione sicura delle corrispondenze.
+ * - Guardia singola istanza sullo stesso dispositivo (impedisce doppia esecuzione).
+ * - Internazionalizzazione completa Italiano / Inglese con toggle bandierina.
+ * - Pannello Impostazioni dedicato (Notifiche Push, Geolocalizzazione opzionale, stato Foglio Google).
+ * - Caricamento dati da Google Apps Script con retry automatico, cache offline e guida recupero errori.
+ * - Ricerca intelligente tollerante con suggerimenti cliccabili ed evidenziazione sicura.
+ * - Barre giornaliere scorrevoli orizzontalmente per ogni zona (giorno corrente nella 3ª colonna).
  * - Preferiti salvati in localStorage + sincronizzazione automatica tag OneSignal.
- * - Calcolo del prossimo turno (oggi, domani, prossimi giorni, avvisi/rinvii).
- * - Banner installazione PWA (Android beforeinstallprompt e guida iOS Safari).
- * - Toggle tema scuro/chiaro persistente.
  */
 
 import {
   CONFIG,
   isAppsScriptConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=4';
-import { getMockScheduleData } from './mock-data.js?v=4';
-import { buildSearchIndex, searchZones } from './search.js?v=4';
-import { initSingleInstanceGuard } from './single-instance.js?v=4';
+} from './config.js?v=5';
+import {
+  getLang,
+  loadSavedLang,
+  localizeDateLabel,
+  localizeWeekdayShort,
+  setLang,
+  t
+} from './i18n.js?v=5';
+import { getMockScheduleData } from './mock-data.js?v=5';
+import { buildSearchIndex, searchZones } from './search.js?v=5';
+import { initSingleInstanceGuard } from './single-instance.js?v=5';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=4';
+} from './geolocation.js?v=5';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -31,7 +40,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=4';
+} from './push.js?v=5';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -48,28 +57,17 @@ const ITALIAN_MONTH_MAP = {
   dicembre: 11
 };
 
-const WEEKDAY_SHORT_MAP = {
-  domenica: 'Dom',
-  lunedì: 'Lun',
-  lunedi: 'Lun',
-  martedì: 'Mar',
-  martedi: 'Mar',
-  mercoledì: 'Mer',
-  mercoledi: 'Mer',
-  giovedì: 'Gio',
-  giovedi: 'Gio',
-  venerdì: 'Ven',
-  venerdi: 'Ven',
-  sabato: 'Sab'
-};
-
 const appState = {
   hasBooted: false,
   instanceGuard: null,
+  blockedReason: null,
   schedule: null,
   searchIndex: [],
   sourceMode: 'loading', // 'live' | 'demo' | 'offline-cache' | 'error'
   cachedAt: null,
+  lastError: null,
+  showRecoveryPanel: false,
+  settingsOpen: false,
   favorites: [],
   searchQuery: '',
   hideSuggestionsForQuery: '',
@@ -88,15 +86,19 @@ let toastTimer = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   cacheDomElements();
+  setLang(loadSavedLang());
   initTheme();
+  applyStaticTranslations();
   bindDuplicateOverlayEvents();
 
   appState.instanceGuard = await initSingleInstanceGuard({
     storageKey: CONFIG.STORAGE_KEYS.SINGLE_INSTANCE,
     onBlocked: (reason) => {
+      appState.blockedReason = reason;
       showDuplicateInstanceOverlay(reason);
     },
     onActivated: () => {
+      appState.blockedReason = null;
       hideDuplicateInstanceOverlay();
       bootActiveApp();
     }
@@ -110,7 +112,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function bootActiveApp() {
   if (appState.hasBooted) {
-    // Riattivazione dopo trasferimento: aggiorna dati se già inizializzata
     loadScheduleData();
     return;
   }
@@ -123,7 +124,6 @@ function bootActiveApp() {
   setupInstallGuidance();
   setupOfficialSheetLink();
 
-  // Avvia caricamento dati e inizializzazione SW/Push in parallelo
   loadScheduleData();
   initPushAndServiceWorker({
     onStatusChange: renderPushControls,
@@ -138,6 +138,75 @@ function bootActiveApp() {
 function cacheDomElements() {
   dom.appShell = document.querySelector('.app-shell');
 
+  dom.brandTitle = document.getElementById('brand-title');
+  dom.lastUpdateLabel = document.getElementById('last-update-label');
+  dom.installBtn = document.getElementById('install-app-btn');
+  dom.installLabel = document.getElementById('install-app-label');
+  dom.langToggleBtn = document.getElementById('lang-toggle-btn');
+  dom.langBtnCode = document.getElementById('lang-btn-code');
+  dom.refreshBtn = document.getElementById('refresh-btn');
+  dom.themeToggleBtn = document.getElementById('theme-toggle-btn');
+  dom.settingsBtn = document.getElementById('settings-btn');
+
+  dom.statusBanner = document.getElementById('status-banner');
+  dom.statusBannerText = document.getElementById('status-banner-text');
+  dom.statusBannerHelpBtn = document.getElementById('status-banner-help-btn');
+  dom.sheetRecoveryPanel = document.getElementById('sheet-recovery-panel');
+
+  dom.iosBanner = document.getElementById('ios-install-banner');
+  dom.iosBannerTitle = document.getElementById('ios-banner-title');
+  dom.iosBannerText = document.getElementById('ios-banner-text');
+  dom.iosBannerClose = document.getElementById('ios-banner-close');
+
+  dom.favoritesHeading = document.getElementById('favorites-heading');
+  dom.favoritesCount = document.getElementById('favorites-count');
+  dom.favoritesContainer = document.getElementById('favorites-container');
+
+  dom.allZonesHeading = document.getElementById('all-zones-heading');
+  dom.zonesCount = document.getElementById('zones-count');
+  dom.searchInput = document.getElementById('search-input');
+  dom.searchClearBtn = document.getElementById('search-clear-btn');
+  dom.searchHint = document.getElementById('search-hint');
+  dom.searchSuggestions = document.getElementById('search-suggestions');
+  dom.zonesContainer = document.getElementById('zones-container');
+
+  dom.footerNote = document.getElementById('footer-note');
+  dom.officialSheetLink = document.getElementById('official-sheet-link');
+  dom.footerMeta = document.getElementById('footer-meta');
+
+  // Modale Impostazioni
+  dom.settingsModal = document.getElementById('settings-modal');
+  dom.settingsHeading = document.getElementById('settings-heading');
+  dom.settingsSubtitle = document.getElementById('settings-subtitle');
+  dom.settingsCloseBtn = document.getElementById('settings-close-btn');
+
+  dom.pushCard = document.getElementById('push-card');
+  dom.pushHeading = document.getElementById('push-heading');
+  dom.pushStatusBadge = document.getElementById('push-status-badge');
+  dom.pushDescription = document.getElementById('push-description');
+  dom.pushToggleBtn = document.getElementById('push-toggle-btn');
+  dom.pushDeniedGuide = document.getElementById('push-denied-guide');
+  dom.pushDeniedTitle = document.getElementById('push-denied-title');
+  dom.pushDeniedStep1 = document.getElementById('push-denied-step1');
+  dom.pushDeniedStep2 = document.getElementById('push-denied-step2');
+  dom.pushDeniedStep3 = document.getElementById('push-denied-step3');
+
+  dom.geoCard = document.getElementById('geo-card');
+  dom.geoHeading = document.getElementById('geo-heading');
+  dom.geoStatusBadge = document.getElementById('geo-status-badge');
+  dom.geoDescription = document.getElementById('geo-description');
+  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
+  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
+  dom.geoResult = document.getElementById('geo-result');
+
+  dom.sheetStatusCard = document.getElementById('sheet-status-card');
+  dom.sheetStatusHeading = document.getElementById('sheet-status-heading');
+  dom.sheetStatusBadge = document.getElementById('sheet-status-badge');
+  dom.sheetStatusDesc = document.getElementById('sheet-status-desc');
+  dom.sheetRetryBtn = document.getElementById('sheet-retry-btn');
+  dom.sheetSettingsRecovery = document.getElementById('sheet-settings-recovery');
+
+  // Overlay singola istanza
   dom.duplicateOverlay = document.getElementById('duplicate-instance-overlay');
   dom.duplicateTitle = document.getElementById('duplicate-overlay-title');
   dom.duplicateDesc = document.getElementById('duplicate-overlay-desc');
@@ -145,41 +214,6 @@ function cacheDomElements() {
   dom.duplicateTakeoverBtn = document.getElementById('duplicate-takeover-btn');
   dom.duplicateCloseBtn = document.getElementById('duplicate-close-btn');
 
-  dom.themeToggleBtn = document.getElementById('theme-toggle-btn');
-  dom.refreshBtn = document.getElementById('refresh-btn');
-  dom.installBtn = document.getElementById('install-app-btn');
-
-  dom.statusBanner = document.getElementById('status-banner');
-  dom.statusBannerText = document.getElementById('status-banner-text');
-
-  dom.iosBanner = document.getElementById('ios-install-banner');
-  dom.iosBannerClose = document.getElementById('ios-banner-close');
-
-  dom.pushCard = document.getElementById('push-card');
-  dom.pushStatusBadge = document.getElementById('push-status-badge');
-  dom.pushDescription = document.getElementById('push-description');
-  dom.pushToggleBtn = document.getElementById('push-toggle-btn');
-  dom.pushDeniedGuide = document.getElementById('push-denied-guide');
-
-  dom.geoCard = document.getElementById('geo-card');
-  dom.geoStatusBadge = document.getElementById('geo-status-badge');
-  dom.geoDescription = document.getElementById('geo-description');
-  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
-  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
-  dom.geoResult = document.getElementById('geo-result');
-
-  dom.favoritesCount = document.getElementById('favorites-count');
-  dom.favoritesContainer = document.getElementById('favorites-container');
-
-  dom.searchInput = document.getElementById('search-input');
-  dom.searchClearBtn = document.getElementById('search-clear-btn');
-  dom.searchHint = document.getElementById('search-hint');
-  dom.searchSuggestions = document.getElementById('search-suggestions');
-  dom.zonesCount = document.getElementById('zones-count');
-  dom.zonesContainer = document.getElementById('zones-container');
-
-  dom.lastUpdateLabel = document.getElementById('last-update-label');
-  dom.officialSheetLink = document.getElementById('official-sheet-link');
   dom.toast = document.getElementById('toast');
 }
 
@@ -188,13 +222,13 @@ function bindDuplicateOverlayEvents() {
     dom.duplicateTakeoverBtn.addEventListener('click', async () => {
       if (!appState.instanceGuard) return;
       dom.duplicateTakeoverBtn.disabled = true;
-      dom.duplicateTakeoverBtn.textContent = 'Attivazione…';
+      dom.duplicateTakeoverBtn.textContent = t('dupBtnActivating');
       const ok = await appState.instanceGuard.takeover();
       dom.duplicateTakeoverBtn.disabled = false;
-      dom.duplicateTakeoverBtn.textContent = 'Usa questa finestra';
+      dom.duplicateTakeoverBtn.textContent =
+        appState.blockedReason === 'taken_over' ? t('dupBtnBringBack') : t('dupBtnUseHere');
       if (!ok && dom.duplicateNote) {
-        dom.duplicateNote.textContent =
-          'Chiudi l’altra scheda già aperta e poi premi di nuovo «Usa questa finestra».';
+        dom.duplicateNote.textContent = t('dupTakeoverFailNote');
         dom.duplicateNote.hidden = false;
       }
     });
@@ -203,10 +237,8 @@ function bindDuplicateOverlayEvents() {
   if (dom.duplicateCloseBtn) {
     dom.duplicateCloseBtn.addEventListener('click', () => {
       window.close();
-      // I browser spesso impediscono window.close() sulle schede aperte manualmente
       if (dom.duplicateNote) {
-        dom.duplicateNote.textContent =
-          'Se il browser non chiude automaticamente la scheda, chiudila manualmente e torna alla finestra già aperta.';
+        dom.duplicateNote.textContent = t('dupCloseManualNote');
         dom.duplicateNote.hidden = false;
       }
     });
@@ -217,16 +249,16 @@ function showDuplicateInstanceOverlay(reason) {
   if (!dom.duplicateOverlay) return;
 
   if (reason === 'taken_over') {
-    dom.duplicateTitle.textContent = 'Sessione trasferita in un’altra finestra';
-    dom.duplicateDesc.textContent =
-      'Hai scelto di usare Turni Idrici Raffadali in un’altra scheda o finestra su questo dispositivo. Questa istanza è stata messa in pausa.';
-    dom.duplicateTakeoverBtn.textContent = 'Riporta qui l’app';
+    dom.duplicateTitle.textContent = t('dupTitleTakenOver');
+    dom.duplicateDesc.textContent = t('dupDescTakenOver');
+    dom.duplicateTakeoverBtn.textContent = t('dupBtnBringBack');
   } else {
-    dom.duplicateTitle.textContent = 'App già aperta su questo dispositivo';
-    dom.duplicateDesc.textContent =
-      'Turni Idrici Raffadali è già in esecuzione in un’altra scheda o finestra. Per evitare doppie esecuzioni, l’app resta attiva in una sola istanza alla volta.';
-    dom.duplicateTakeoverBtn.textContent = 'Usa questa finestra';
+    dom.duplicateTitle.textContent = t('dupTitleAlreadyOpen');
+    dom.duplicateDesc.textContent = t('dupDescAlreadyOpen');
+    dom.duplicateTakeoverBtn.textContent = t('dupBtnUseHere');
   }
+
+  dom.duplicateCloseBtn.textContent = t('dupBtnClose');
 
   if (dom.duplicateNote) {
     dom.duplicateNote.hidden = true;
@@ -256,12 +288,14 @@ function hideDuplicateInstanceOverlay() {
 }
 
 function bindEvents() {
+  dom.langToggleBtn.addEventListener('click', toggleLanguage);
   dom.themeToggleBtn.addEventListener('click', toggleTheme);
 
   dom.refreshBtn.addEventListener('click', () => {
     loadScheduleData({ forceRefresh: true });
   });
 
+  dom.settingsBtn.addEventListener('click', openSettingsModal);
   dom.installBtn.addEventListener('click', handleInstallClick);
 
   dom.iosBannerClose.addEventListener('click', () => {
@@ -299,30 +333,51 @@ function bindEvents() {
     renderAllZones();
   });
 
-  // Delega eventi per pulsanti preferiti, suggerimenti e azioni onboarding
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && appState.settingsOpen) {
+      closeSettingsModal();
+    }
+  });
+
+  // Delega eventi centralizzata
   document.addEventListener('click', (event) => {
+    const closeSettingsTarget = event.target.closest('[data-action="close-settings"]');
+    if (closeSettingsTarget) {
+      closeSettingsModal();
+      return;
+    }
+
+    const openSettingsTarget = event.target.closest('[data-action="open-settings"]');
+    if (openSettingsTarget) {
+      openSettingsModal();
+      return;
+    }
+
+    const toggleRecoveryBtn = event.target.closest('[data-action="toggle-sheet-recovery"]');
+    if (toggleRecoveryBtn) {
+      appState.showRecoveryPanel = !appState.showRecoveryPanel;
+      renderSheetRecoveryPanel();
+      return;
+    }
+
+    const scrollWeekBtn = event.target.closest('[data-action="scroll-week"]');
+    if (scrollWeekBtn) {
+      const dir = Number(scrollWeekBtn.dataset.dir || 1);
+      const wrap = scrollWeekBtn.closest('.week-strip-wrap');
+      const strip = wrap ? wrap.querySelector('.week-grid') : null;
+      if (strip) {
+        const step = measurePillStep(strip);
+        strip.scrollBy({ left: dir * step * 2, behavior: 'smooth' });
+      }
+      return;
+    }
+
     const suggestionBtn = event.target.closest('[data-action="select-suggestion"]');
     if (suggestionBtn) {
       const label = suggestionBtn.dataset.suggestionLabel || '';
       const zoneId = suggestionBtn.dataset.zoneId || '';
       if (label) {
-        appState.searchQuery = label;
-        appState.hideSuggestionsForQuery = label;
-        dom.searchInput.value = label;
-        dom.searchClearBtn.hidden = false;
-        renderAllZones();
-
-        if (zoneId) {
-          const card = dom.zonesContainer.querySelector(
-            `.zone-card[data-zone-id="${CSS.escape(zoneId)}"]`
-          );
-          if (card) {
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            card.classList.remove('is-spotlight');
-            void card.offsetWidth;
-            card.classList.add('is-spotlight');
-          }
-        }
+        applySearchAndSpotlight(label, zoneId, true);
       }
       return;
     }
@@ -331,26 +386,11 @@ function bindEvents() {
     if (geoApplyBtn) {
       const queryText = geoApplyBtn.dataset.geoQuery || '';
       const zoneId = geoApplyBtn.dataset.zoneId || '';
+      if (appState.settingsOpen) {
+        closeSettingsModal();
+      }
       if (queryText) {
-        appState.searchQuery = queryText;
-        appState.hideSuggestionsForQuery = zoneId ? queryText : '';
-        dom.searchInput.value = queryText;
-        dom.searchClearBtn.hidden = false;
-        renderAllZones();
-
-        if (zoneId) {
-          const card = dom.zonesContainer.querySelector(
-            `.zone-card[data-zone-id="${CSS.escape(zoneId)}"]`
-          );
-          if (card) {
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            card.classList.remove('is-spotlight');
-            void card.offsetWidth;
-            card.classList.add('is-spotlight');
-          }
-        } else {
-          dom.searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        applySearchAndSpotlight(queryText, zoneId, Boolean(zoneId));
       }
       return;
     }
@@ -371,12 +411,6 @@ function bindEvents() {
       return;
     }
 
-    const triggerPushBtn = event.target.closest('[data-action="trigger-push"]');
-    if (triggerPushBtn) {
-      handlePushToggle();
-      return;
-    }
-
     const retryBtn = event.target.closest('[data-action="retry-load"]');
     if (retryBtn) {
       loadScheduleData({ forceRefresh: true });
@@ -384,15 +418,141 @@ function bindEvents() {
   });
 
   window.addEventListener('online', () => {
-    showToast('Connessione ripristinata. Aggiornamento turni…');
+    showToast(t('toastOnlineRefresh'));
     loadScheduleData({ forceRefresh: true });
   });
 
   window.addEventListener('offline', () => {
     if (appState.schedule) {
       renderStatusBanner('offline', appState.cachedAt || appState.schedule.updatedAt);
+      renderSheetStatusCard();
     }
   });
+}
+
+function applySearchAndSpotlight(queryText, zoneId, hideSuggestions) {
+  appState.searchQuery = queryText;
+  appState.hideSuggestionsForQuery = hideSuggestions ? queryText : '';
+  dom.searchInput.value = queryText;
+  dom.searchClearBtn.hidden = false;
+  renderAllZones();
+
+  if (zoneId) {
+    const card = dom.zonesContainer.querySelector(
+      `.zone-card[data-zone-id="${CSS.escape(zoneId)}"]`
+    );
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('is-spotlight');
+      void card.offsetWidth;
+      card.classList.add('is-spotlight');
+    }
+  } else {
+    dom.searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+/* ============================================================================
+ * LINGUA (ITALIANO / INGLESE) & MODALE IMPOSTAZIONI
+ * ========================================================================== */
+
+function toggleLanguage() {
+  const next = getLang() === 'it' ? 'en' : 'it';
+  setLang(next);
+  applyStaticTranslations();
+  renderAll();
+  renderCurrentBannerState();
+  renderSheetRecoveryPanel();
+  renderSheetStatusCard();
+  showToast(t('toastLangChanged'));
+}
+
+function applyStaticTranslations() {
+  const lang = getLang();
+  document.title = t('appTitle');
+
+  if (dom.brandTitle) dom.brandTitle.textContent = t('appTitle');
+  if (dom.installLabel) dom.installLabel.textContent = t('installApp');
+
+  if (dom.langToggleBtn) {
+    dom.langToggleBtn.dataset.lang = lang;
+    dom.langToggleBtn.setAttribute('aria-label', t('langSwitchAria'));
+    dom.langToggleBtn.setAttribute('title', t('langSwitchTitle'));
+  }
+  if (dom.langBtnCode) {
+    dom.langBtnCode.textContent = lang.toUpperCase();
+  }
+
+  if (dom.refreshBtn) {
+    dom.refreshBtn.setAttribute('aria-label', t('refreshAria'));
+    dom.refreshBtn.setAttribute('title', t('refreshTitle'));
+  }
+  if (dom.settingsBtn) {
+    dom.settingsBtn.setAttribute('aria-label', t('settingsAria'));
+    dom.settingsBtn.setAttribute('title', t('settingsTitle'));
+  }
+
+  updateThemeButtonLabels();
+
+  if (dom.statusBannerHelpBtn) {
+    dom.statusBannerHelpBtn.textContent = t('sheetHelpBtn');
+  }
+  if (dom.iosBannerTitle) dom.iosBannerTitle.textContent = t('iosTitle');
+  if (dom.iosBannerText) dom.iosBannerText.innerHTML = t('iosTextHtml');
+  if (dom.iosBannerClose) dom.iosBannerClose.setAttribute('aria-label', t('iosCloseAria'));
+
+  if (dom.favoritesHeading) dom.favoritesHeading.textContent = t('favoritesTitle');
+  if (dom.allZonesHeading) dom.allZonesHeading.textContent = t('searchSectionTitle');
+  if (dom.searchInput) {
+    dom.searchInput.placeholder = t('searchPlaceholder');
+    dom.searchInput.setAttribute('aria-label', t('searchAria'));
+  }
+  if (dom.searchClearBtn) dom.searchClearBtn.setAttribute('aria-label', t('searchClearAria'));
+  if (dom.searchHint) dom.searchHint.innerHTML = t('searchHintHtml');
+
+  if (dom.footerNote) dom.footerNote.textContent = t('footerNote');
+  if (dom.officialSheetLink) dom.officialSheetLink.textContent = t('footerOfficialLink');
+  if (dom.footerMeta) dom.footerMeta.textContent = t('footerMeta');
+
+  // Impostazioni
+  if (dom.settingsHeading) dom.settingsHeading.textContent = t('settingsHeading');
+  if (dom.settingsSubtitle) dom.settingsSubtitle.textContent = t('settingsSubtitle');
+  if (dom.settingsCloseBtn) {
+    dom.settingsCloseBtn.textContent = t('settingsCloseBtn');
+    dom.settingsCloseBtn.setAttribute('aria-label', t('settingsCloseAria'));
+  }
+  if (dom.pushHeading) dom.pushHeading.textContent = t('pushTitle');
+  if (dom.pushDeniedTitle) dom.pushDeniedTitle.textContent = t('pushDeniedGuideTitle');
+  if (dom.pushDeniedStep1) dom.pushDeniedStep1.textContent = t('pushDeniedStep1');
+  if (dom.pushDeniedStep2) dom.pushDeniedStep2.innerHTML = t('pushDeniedStep2Html');
+  if (dom.pushDeniedStep3) dom.pushDeniedStep3.textContent = t('pushDeniedStep3');
+
+  if (dom.geoHeading) dom.geoHeading.textContent = t('geoTitle');
+  if (dom.sheetStatusHeading) dom.sheetStatusHeading.textContent = t('sheetStatusTitle');
+  if (dom.sheetRetryBtn) dom.sheetRetryBtn.textContent = t('sheetRetryBtn');
+}
+
+function openSettingsModal() {
+  if (!dom.settingsModal) return;
+  appState.settingsOpen = true;
+  renderPushControls(getPushState());
+  renderGeolocationUI();
+  renderSheetStatusCard();
+  dom.settingsModal.hidden = false;
+  document.body.classList.add('is-modal-open');
+  if (dom.settingsCloseBtn) {
+    dom.settingsCloseBtn.focus();
+  }
+}
+
+function closeSettingsModal() {
+  if (!dom.settingsModal) return;
+  appState.settingsOpen = false;
+  dom.settingsModal.hidden = true;
+  document.body.classList.remove('is-modal-open');
+  if (dom.settingsBtn) {
+    dom.settingsBtn.focus();
+  }
 }
 
 /* ============================================================================
@@ -429,17 +589,20 @@ function applyTheme(theme) {
   if (metaTheme) {
     metaTheme.setAttribute('content', theme === 'light' ? '#f4f7fa' : '#0b1117');
   }
-  if (dom.themeToggleBtn) {
-    const isLight = theme === 'light';
-    dom.themeToggleBtn.setAttribute(
-      'aria-label',
-      isLight ? 'Attiva tema scuro' : 'Attiva tema chiaro'
-    );
-    dom.themeToggleBtn.setAttribute(
-      'title',
-      isLight ? 'Passa al tema scuro' : 'Passa al tema chiaro'
-    );
-  }
+  updateThemeButtonLabels();
+}
+
+function updateThemeButtonLabels() {
+  if (!dom.themeToggleBtn) return;
+  const isLight = document.documentElement.dataset.theme === 'light';
+  dom.themeToggleBtn.setAttribute(
+    'aria-label',
+    isLight ? t('themeToDarkAria') : t('themeToLightAria')
+  );
+  dom.themeToggleBtn.setAttribute(
+    'title',
+    isLight ? t('themeToDarkTitle') : t('themeToLightTitle')
+  );
 }
 
 /* ============================================================================
@@ -456,7 +619,7 @@ function setupInstallGuidance() {
   window.addEventListener('appinstalled', () => {
     appState.deferredInstallPrompt = null;
     dom.installBtn.hidden = true;
-    showToast('App installata correttamente sullo smartphone!');
+    showToast(t('toastInstalled'));
   });
 
   if (isIOSNonStandalone()) {
@@ -479,9 +642,7 @@ function setupInstallGuidance() {
 }
 
 async function handleInstallClick() {
-  if (!appState.deferredInstallPrompt) {
-    return;
-  }
+  if (!appState.deferredInstallPrompt) return;
 
   try {
     appState.deferredInstallPrompt.prompt();
@@ -506,7 +667,7 @@ function setupOfficialSheetLink() {
 }
 
 /* ============================================================================
- * CARICAMENTO DATI, CACHE LOCALE E MODALITÀ DEMO
+ * CARICAMENTO DATI, RETRY AUTOMATICO, CACHE LOCALE & RECUPERO ERRORI FOGLIO
  * ========================================================================== */
 
 async function loadScheduleData({ forceRefresh = false } = {}) {
@@ -523,27 +684,37 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
   }
 
   try {
-    // Modalità Demo automatica se APPS_SCRIPT_URL non è ancora configurato
     if (!isAppsScriptConfigured()) {
       if (CONFIG.DEMO_MODE_IF_UNCONFIGURED) {
         const mockData = getMockScheduleData();
         appState.schedule = mockData;
         appState.sourceMode = 'demo';
         appState.cachedAt = mockData.updatedAt;
+        appState.lastError = null;
+        appState.showRecoveryPanel = false;
         saveCachedSchedule(mockData);
         renderAll();
         renderStatusBanner('demo');
+        renderSheetRecoveryPanel();
+        renderSheetStatusCard();
         if (forceRefresh) {
-          showToast('Dati dimostrativi aggiornati.');
+          showToast(t('toastDemoRefreshed'));
         }
         return;
       }
 
-      throw new Error('URL Google Apps Script non configurato in js/config.js.');
+      throw new Error('APPS_SCRIPT_URL non configurato in js/config.js.');
     }
 
-    // Fetch live dall'endpoint Apps Script con timeout di sicurezza
-    const data = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
+    // Fetch live dall'endpoint Apps Script con 1 retry automatico silenzioso su errore transitorio
+    let data;
+    try {
+      data = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
+    } catch (firstErr) {
+      await new Promise((r) => setTimeout(r, 1500));
+      data = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
+    }
+
     if (!data || data.error || !Array.isArray(data.zones)) {
       throw new Error(data?.message || 'Formato JSON non valido ricevuto dal server.');
     }
@@ -551,16 +722,21 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
     appState.schedule = data;
     appState.sourceMode = 'live';
     appState.cachedAt = new Date().toISOString();
+    appState.lastError = null;
+    appState.showRecoveryPanel = false;
     saveCachedSchedule(data);
 
     renderAll();
     renderStatusBanner(navigator.onLine ? 'none' : 'offline', appState.cachedAt);
+    renderSheetRecoveryPanel();
+    renderSheetStatusCard();
 
     if (forceRefresh) {
-      showToast('Turni aggiornati dal foglio ufficiale.');
+      showToast(t('toastLiveRefreshed'));
     }
   } catch (err) {
-    console.warn('[Dati] Impossibile caricare dati live:', err);
+    console.warn('[Dati] Impossibile caricare dati live dal foglio Google:', err);
+    appState.lastError = err && err.message ? err.message : String(err);
 
     const cached = loadCachedSchedule();
     if (cached && cached.data && Array.isArray(cached.data.zones)) {
@@ -569,13 +745,18 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
       appState.cachedAt = cached.savedAt || cached.data.updatedAt;
       renderAll();
       renderStatusBanner('offline', appState.cachedAt);
+      renderSheetRecoveryPanel();
+      renderSheetStatusCard();
       if (forceRefresh) {
-        showToast('Rete non disponibile: mostrati gli ultimi turni salvati.');
+        showToast(t('toastOfflineFallback'));
       }
     } else {
       appState.sourceMode = 'error';
-      renderErrorState(err.message);
+      appState.showRecoveryPanel = true;
+      renderErrorState();
       renderStatusBanner('error');
+      renderSheetRecoveryPanel();
+      renderSheetStatusCard();
     }
   } finally {
     appState.isRefreshing = false;
@@ -596,7 +777,7 @@ async function fetchWithTimeout(url, timeoutMs) {
     });
 
     if (!response.ok) {
-      throw new Error(`Errore HTTP ${response.status} dal backend.`);
+      throw new Error(`HTTP ${response.status}`);
     }
 
     return await response.json();
@@ -659,22 +840,23 @@ async function toggleFavoriteZone(zoneId) {
 
   if (index === -1) {
     appState.favorites.push(zoneId);
-    showToast(`${label} aggiunta alle tue zone.`);
+    showToast(t('toastFavAdded', { name: label }));
   } else {
     appState.favorites.splice(index, 1);
-    showToast(`${label} rimossa dalle tue zone.`);
+    showToast(t('toastFavRemoved', { name: label }));
   }
 
   saveFavorites(appState.favorites);
   renderFavorites();
   renderAllZones();
   renderGeolocationUI();
+  renderPushControls(getPushState());
 
   await syncZoneTags(getFavoriteTagKeys());
 }
 
 /* ============================================================================
- * CONTROLLI NOTIFICHE PUSH
+ * CONTROLLI NOTIFICHE PUSH (IN IMPOSTAZIONI)
  * ========================================================================== */
 
 async function handlePushToggle() {
@@ -689,82 +871,80 @@ async function handlePushToggle() {
 }
 
 function renderPushControls(state) {
-  if (!state) {
-    return;
-  }
+  if (!state || !dom.pushCard) return;
 
   dom.pushCard.dataset.status = state.status;
   dom.pushDeniedGuide.hidden = state.status !== 'denied';
 
   switch (state.status) {
-    case 'active':
-      dom.pushStatusBadge.textContent = 'Attive';
+    case 'active': {
+      const count = appState.favorites.length;
+      dom.pushStatusBadge.textContent = t('pushStatusActive');
       dom.pushStatusBadge.className = 'status-pill status-pill--active';
       dom.pushDescription.textContent =
-        appState.favorites.length > 0
-          ? `Riceverai un avviso automatico per le ${appState.favorites.length} ${appState.favorites.length === 1 ? 'zona selezionata' : 'zone selezionate'}.`
-          : 'Notifiche attive: seleziona almeno una zona preferita per ricevere gli avvisi mirati.';
-      dom.pushToggleBtn.textContent = 'Disattiva';
+        count > 0
+          ? t('pushDescActiveWithFavs', {
+              count,
+              word: count === 1 ? t('pushZoneWordOne') : t('pushZoneWordMany')
+            })
+          : t('pushDescActiveNoFavs');
+      dom.pushToggleBtn.textContent = t('pushBtnDisable');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = false;
       break;
+    }
 
     case 'inactive':
-      dom.pushStatusBadge.textContent = 'Disattivate';
+      dom.pushStatusBadge.textContent = t('pushStatusInactive');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
-      dom.pushDescription.textContent =
-        'Attiva le notifiche per ricevere un avviso appena viene pubblicato o modificato un turno.';
-      dom.pushToggleBtn.textContent = 'Attiva notifiche';
+      dom.pushDescription.textContent = t('pushDescInactive');
+      dom.pushToggleBtn.textContent = t('pushBtnEnable');
       dom.pushToggleBtn.className = 'btn btn--primary';
       dom.pushToggleBtn.disabled = false;
       break;
 
     case 'denied':
-      dom.pushStatusBadge.textContent = 'Permesso negato';
+      dom.pushStatusBadge.textContent = t('pushStatusDenied');
       dom.pushStatusBadge.className = 'status-pill status-pill--warn';
-      dom.pushDescription.textContent =
-        'Il browser ha bloccato le notifiche per questo sito.';
-      dom.pushToggleBtn.textContent = 'Come riattivare';
+      dom.pushDescription.textContent = t('pushDescDenied');
+      dom.pushToggleBtn.textContent = t('pushBtnDeniedHelp');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = false;
       break;
 
     case 'ios_install_required':
-      dom.pushStatusBadge.textContent = 'Installa su Home';
+      dom.pushStatusBadge.textContent = t('pushStatusIos');
       dom.pushStatusBadge.className = 'status-pill status-pill--info';
-      dom.pushDescription.textContent =
-        'Su iOS 16.4+ le notifiche push si attivano aprendo l’app dalla schermata Home.';
-      dom.pushToggleBtn.textContent = 'Vedi istruzioni';
+      dom.pushDescription.textContent = t('pushDescIos');
+      dom.pushToggleBtn.textContent = t('pushBtnIosHelp');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = false;
       dom.iosBanner.hidden = false;
       break;
 
     case 'unconfigured':
-      dom.pushStatusBadge.textContent = 'Non configurate';
+      dom.pushStatusBadge.textContent = t('pushStatusUnconfigured');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
-      dom.pushDescription.textContent =
-        'Inserisci ONESIGNAL_APP_ID in js/config.js per abilitare le notifiche push automatiche.';
-      dom.pushToggleBtn.textContent = 'Non configurate';
+      dom.pushDescription.textContent = t('pushDescUnconfigured');
+      dom.pushToggleBtn.textContent = t('pushBtnUnconfigured');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = true;
       break;
 
     case 'unsupported':
-      dom.pushStatusBadge.textContent = 'Non supportate';
+      dom.pushStatusBadge.textContent = t('pushStatusUnsupported');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
-      dom.pushDescription.textContent =
-        'Questo browser non supporta le notifiche Web Push. Puoi comunque consultare i turni offline.';
-      dom.pushToggleBtn.textContent = 'Non disponibili';
+      dom.pushDescription.textContent = t('pushDescUnsupported');
+      dom.pushToggleBtn.textContent = t('pushBtnUnsupported');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = true;
       break;
 
     default:
-      dom.pushStatusBadge.textContent = 'Verifica…';
+      dom.pushStatusBadge.textContent = t('pushStatusChecking');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
-      dom.pushDescription.textContent = 'Inizializzazione del servizio notifiche…';
-      dom.pushToggleBtn.textContent = 'Attendi…';
+      dom.pushDescription.textContent = t('pushDescChecking');
+      dom.pushToggleBtn.textContent = t('pushBtnWait');
       dom.pushToggleBtn.className = 'btn btn--ghost';
       dom.pushToggleBtn.disabled = true;
       break;
@@ -772,26 +952,11 @@ function renderPushControls(state) {
 }
 
 /* ============================================================================
- * RENDERING SEZIONI PRINCIPALI
- * ========================================================================== */
-
-function renderAll() {
-  appState.searchIndex = buildSearchIndex(appState.schedule?.zones || []);
-  renderLastUpdate();
-  renderFavorites();
-  renderAllZones();
-  renderGeolocationUI();
-  renderPushControls(getPushState());
-}
-
-/* ============================================================================
- * GEOLOCALIZZAZIONE OPZIONALE (DISATTIVATA DI DEFAULT)
+ * GEOLOCALIZZAZIONE OPZIONALE (IN IMPOSTAZIONI, DISATTIVATA DI DEFAULT)
  * ========================================================================== */
 
 function initGeolocationUI() {
   appState.geo.supported = isGeolocationSupported();
-  // Disattivata di default: anche se l'utente l'ha abilitata in precedenza,
-  // non rileva automaticamente all'avvio per evitare posizionamenti fuori area.
   appState.geo.enabled = appState.geo.supported && loadGeolocationEnabled();
   appState.geo.isLocating = false;
   appState.geo.lastResult = null;
@@ -800,7 +965,7 @@ function initGeolocationUI() {
 
 async function handleGeoToggle() {
   if (!appState.geo.supported) {
-    showToast('Geolocalizzazione non supportata su questo browser.');
+    showToast(t('toastGeoUnsupported'));
     return;
   }
 
@@ -810,7 +975,7 @@ async function handleGeoToggle() {
     appState.geo.lastResult = null;
     saveGeolocationEnabled(false);
     renderGeolocationUI();
-    showToast('Geolocalizzazione disattivata.');
+    showToast(t('toastGeoDisabled'));
     return;
   }
 
@@ -830,7 +995,6 @@ async function runGeolocationDetection() {
 
   const result = await detectCurrentLocation();
 
-  // Se l'utente ha disattivato il GPS mentre il rilevamento era in corso, ignora il risultato
   if (!appState.geo.enabled) {
     appState.geo.isLocating = false;
     renderGeolocationUI();
@@ -849,18 +1013,15 @@ async function runGeolocationDetection() {
 }
 
 function renderGeolocationUI() {
-  if (!dom.geoCard) {
-    return;
-  }
+  if (!dom.geoCard) return;
 
   const { supported, enabled, isLocating, lastResult } = appState.geo;
 
   if (!supported) {
-    dom.geoStatusBadge.textContent = 'Non supportata';
+    dom.geoStatusBadge.textContent = t('geoStatusUnsupported');
     dom.geoStatusBadge.className = 'status-pill status-pill--neutral';
-    dom.geoDescription.textContent =
-      'Questo browser o dispositivo non supporta la geolocalizzazione. Usa la barra di ricerca per trovare la tua via.';
-    dom.geoToggleBtn.textContent = 'Non disponibile';
+    dom.geoDescription.textContent = t('geoDescUnsupported');
+    dom.geoToggleBtn.textContent = t('geoBtnUnavailable');
     dom.geoToggleBtn.disabled = true;
     dom.geoToggleBtn.setAttribute('aria-pressed', 'false');
     dom.geoDetectBtn.hidden = true;
@@ -872,28 +1033,26 @@ function renderGeolocationUI() {
   dom.geoToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
 
   if (isLocating) {
-    dom.geoStatusBadge.textContent = 'Rilevamento…';
+    dom.geoStatusBadge.textContent = t('geoStatusLocating');
     dom.geoStatusBadge.className = 'status-pill status-pill--info';
-    dom.geoToggleBtn.textContent = 'Disattiva';
+    dom.geoToggleBtn.textContent = t('geoBtnDisable');
     dom.geoDetectBtn.hidden = false;
     dom.geoDetectBtn.disabled = true;
-    dom.geoDetectBtn.textContent = 'Attendi…';
+    dom.geoDetectBtn.textContent = t('geoBtnWait');
     dom.geoResult.className = 'geo-result geo-result--info';
-    dom.geoResult.innerHTML =
-      '<p class="geo-result__text">Rilevamento posizione GPS in corso (solo su tua richiesta)…</p>';
+    dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(t('geoLocatingText'))}</p>`;
     dom.geoResult.hidden = false;
     return;
   }
 
   if (!enabled) {
     const wasDenied = lastResult && !lastResult.ok && lastResult.errorCode === 'denied';
-    dom.geoStatusBadge.textContent = wasDenied ? 'Permesso negato' : 'Disattivata';
+    dom.geoStatusBadge.textContent = wasDenied ? t('geoStatusDenied') : t('geoStatusOff');
     dom.geoStatusBadge.className = wasDenied
       ? 'status-pill status-pill--warn'
       : 'status-pill status-pill--neutral';
-    dom.geoDescription.textContent =
-      'Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.';
-    dom.geoToggleBtn.textContent = 'Attiva GPS';
+    dom.geoDescription.textContent = t('geoDescOff');
+    dom.geoToggleBtn.textContent = t('geoBtnEnable');
     dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
     dom.geoDetectBtn.hidden = true;
 
@@ -908,17 +1067,15 @@ function renderGeolocationUI() {
     return;
   }
 
-  // Geolocalizzazione attivata dall'utente
-  dom.geoToggleBtn.textContent = 'Disattiva';
+  dom.geoToggleBtn.textContent = t('geoBtnDisable');
   dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
   dom.geoDetectBtn.hidden = false;
   dom.geoDetectBtn.disabled = false;
-  dom.geoDetectBtn.textContent = lastResult ? 'Aggiorna posizione' : 'Rileva posizione';
-  dom.geoDescription.textContent =
-    'Attiva su richiesta: tocca «Rileva posizione» solo quando sei nella via della fornitura a Raffadali.';
+  dom.geoDetectBtn.textContent = lastResult ? t('geoBtnRefresh') : t('geoBtnDetect');
+  dom.geoDescription.textContent = t('geoDescOn');
 
   if (!lastResult) {
-    dom.geoStatusBadge.textContent = 'Attiva (pronta)';
+    dom.geoStatusBadge.textContent = t('geoStatusReady');
     dom.geoStatusBadge.className = 'status-pill status-pill--active';
     dom.geoResult.hidden = true;
     dom.geoResult.innerHTML = '';
@@ -926,7 +1083,7 @@ function renderGeolocationUI() {
   }
 
   if (!lastResult.ok) {
-    dom.geoStatusBadge.textContent = 'Errore GPS';
+    dom.geoStatusBadge.textContent = t('geoStatusError');
     dom.geoStatusBadge.className = 'status-pill status-pill--warn';
     dom.geoResult.className = 'geo-result geo-result--warn';
     dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(lastResult.message)}</p>`;
@@ -935,29 +1092,28 @@ function renderGeolocationUI() {
   }
 
   if (lastResult.outOfArea) {
-    const distLabel = lastResult.distanceKm.toFixed(1).replace('.', ',');
-    const placeDetail = lastResult.municipality
-      ? `Comune rilevato: ${lastResult.municipality} (~${distLabel} km da Raffadali)`
-      : `Distanza stimata: circa ${distLabel} km dal centro di Raffadali`;
+    const km =
+      getLang() === 'it'
+        ? lastResult.distanceKm.toFixed(1).replace('.', ',')
+        : lastResult.distanceKm.toFixed(1);
+    const detail = lastResult.municipality
+      ? t('geoOutOfAreaDetailMunicipality', { place: lastResult.municipality, km })
+      : t('geoOutOfAreaDetailDistance', { km });
 
-    dom.geoStatusBadge.textContent = 'Fuori area';
+    dom.geoStatusBadge.textContent = t('geoStatusOutOfArea');
     dom.geoStatusBadge.className = 'status-pill status-pill--warn';
     dom.geoResult.className = 'geo-result geo-result--warn';
     dom.geoResult.innerHTML = `
-      <p class="geo-result__title">Posizione fuori dal Comune di Raffadali</p>
-      <p class="geo-result__text">
-        ${escapeHtml(placeDetail)}. La ricerca e le tue zone non sono state modificate: usa la barra di ricerca qui sotto per trovare la via della tua fornitura.
-      </p>
+      <p class="geo-result__title">${escapeHtml(t('geoOutOfAreaTitle'))}</p>
+      <p class="geo-result__text">${escapeHtml(t('geoOutOfAreaBody', { detail }))}</p>
     `;
     dom.geoResult.hidden = false;
     return;
   }
 
-  // Dentro Raffadali!
-  dom.geoStatusBadge.textContent = 'A Raffadali';
+  dom.geoStatusBadge.textContent = t('geoStatusInArea');
   dom.geoStatusBadge.className = 'status-pill status-pill--active';
-
-  const accuracyLabel = lastResult.coords?.accuracy ? ` (±${lastResult.coords.accuracy} m)` : '';
+  const accuracy = lastResult.coords?.accuracy ? ` (±${lastResult.coords.accuracy} m)` : '';
 
   if (lastResult.street && appState.searchIndex.length > 0) {
     const searchOutcome = searchZones(appState.searchIndex, lastResult.street);
@@ -970,10 +1126,8 @@ function renderGeolocationUI() {
 
       dom.geoResult.className = 'geo-result geo-result--match';
       dom.geoResult.innerHTML = `
-        <p class="geo-result__title">Posizione rilevata: ${escapeHtml(lastResult.street)}${escapeHtml(accuracyLabel)}</p>
-        <p class="geo-result__text">
-          Corrispondenza trovata: <strong>${escapeHtml(zone.name)}</strong> (${escapeHtml(matchedStreetLabel)}).
-        </p>
+        <p class="geo-result__title">${escapeHtml(t('geoDetectedTitle', { street: lastResult.street, accuracy }))}</p>
+        <p class="geo-result__text">${escapeHtml(t('geoMatchedBody', { zone: zone.name, matchedStreet: matchedStreetLabel }))}</p>
         <div class="geo-result__actions">
           <button
             type="button"
@@ -982,7 +1136,7 @@ function renderGeolocationUI() {
             data-geo-query="${escapeHtml(matchedStreetLabel)}"
             data-zone-id="${escapeHtml(zone.id)}"
           >
-            Mostra ${escapeHtml(zone.name)}
+            ${escapeHtml(t('geoShowZoneBtn', { zone: zone.name }))}
           </button>
           <button
             type="button"
@@ -992,7 +1146,7 @@ function renderGeolocationUI() {
             aria-pressed="${isFav ? 'true' : 'false'}"
           >
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-            <span>${isFav ? 'Seguita' : `Segui ${escapeHtml(zone.name)}`}</span>
+            <span>${escapeHtml(isFav ? t('followed') : `${t('follow')} ${zone.name}`)}</span>
           </button>
         </div>
       `;
@@ -1000,13 +1154,10 @@ function renderGeolocationUI() {
       return;
     }
 
-    // Via rilevata a Raffadali, ma nessuna corrispondenza diretta in tabella
     dom.geoResult.className = 'geo-result geo-result--info';
     dom.geoResult.innerHTML = `
-      <p class="geo-result__title">Posizione rilevata: ${escapeHtml(lastResult.street)}${escapeHtml(accuracyLabel)}</p>
-      <p class="geo-result__text">
-        Nessuna corrispondenza automatica diretta per questa via: prova a cercarla manualmente per vedere le vie vicine.
-      </p>
+      <p class="geo-result__title">${escapeHtml(t('geoDetectedTitle', { street: lastResult.street, accuracy }))}</p>
+      <p class="geo-result__text">${escapeHtml(t('geoNoDirectMatchBody'))}</p>
       <div class="geo-result__actions">
         <button
           type="button"
@@ -1014,7 +1165,7 @@ function renderGeolocationUI() {
           data-action="geo-apply-search"
           data-geo-query="${escapeHtml(lastResult.street)}"
         >
-          Cerca «${escapeHtml(lastResult.street)}»
+          ${escapeHtml(t('geoSearchStreetBtn', { street: lastResult.street }))}
         </button>
       </div>
     `;
@@ -1022,20 +1173,43 @@ function renderGeolocationUI() {
     return;
   }
 
-  // Dentro Raffadali ma senza nome via (es. offline o mappa senza toponimo)
   dom.geoResult.className = 'geo-result geo-result--info';
   dom.geoResult.innerHTML = `
-    <p class="geo-result__title">Ti trovi nell’area di Raffadali${escapeHtml(accuracyLabel)}</p>
-    <p class="geo-result__text">
-      Non è stato possibile ricavare automaticamente il nome della via (connessione assente o via non mappata). Usa la barra di ricerca qui sotto.
-    </p>
+    <p class="geo-result__title">${escapeHtml(t('geoInAreaNoStreetTitle', { accuracy }))}</p>
+    <p class="geo-result__text">${escapeHtml(t('geoInAreaNoStreetBody'))}</p>
   `;
   dom.geoResult.hidden = false;
+}
+
+/* ============================================================================
+ * RENDERING SEZIONI PRINCIPALI, BANNER & RECUPERO FOGLIO GOOGLE
+ * ========================================================================== */
+
+function renderAll() {
+  appState.searchIndex = buildSearchIndex(appState.schedule?.zones || []);
+  renderLastUpdate();
+  renderFavorites();
+  renderAllZones();
+  renderGeolocationUI();
+  renderPushControls(getPushState());
+}
+
+function renderCurrentBannerState() {
+  if (appState.sourceMode === 'demo') {
+    renderStatusBanner('demo');
+  } else if (appState.sourceMode === 'offline-cache') {
+    renderStatusBanner('offline', appState.cachedAt || appState.schedule?.updatedAt);
+  } else if (appState.sourceMode === 'error') {
+    renderStatusBanner('error');
+  } else if (appState.sourceMode === 'live') {
+    renderStatusBanner(navigator.onLine ? 'none' : 'offline', appState.cachedAt);
+  }
 }
 
 function renderStatusBanner(mode, timestamp) {
   if (mode === 'none') {
     dom.statusBanner.hidden = true;
+    dom.statusBannerHelpBtn.hidden = true;
     return;
   }
 
@@ -1043,77 +1217,139 @@ function renderStatusBanner(mode, timestamp) {
   dom.statusBanner.className = `status-banner status-banner--${mode}`;
 
   if (mode === 'demo') {
-    dom.statusBannerText.textContent =
-      'Modalità Demo attiva — dati di esempio realistici. Configura APPS_SCRIPT_URL in js/config.js per collegare il foglio ufficiale.';
+    dom.statusBannerText.textContent = t('demoBanner');
+    dom.statusBannerHelpBtn.hidden = true;
   } else if (mode === 'offline') {
     const formatted = formatTimestamp(timestamp);
     dom.statusBannerText.textContent = formatted
-      ? `Modalità offline — ultimo aggiornamento ${formatted}`
-      : 'Modalità offline — visualizzazione degli ultimi dati salvati sul dispositivo.';
+      ? t('offlineBannerWithTime', { time: formatted })
+      : t('offlineBannerGeneric');
+    dom.statusBannerHelpBtn.hidden = false;
+    dom.statusBannerHelpBtn.textContent = t('sheetHelpBtn');
   } else if (mode === 'error') {
-    dom.statusBannerText.textContent =
-      'Connessione non riuscita e nessun dato salvato in locale.';
+    dom.statusBannerText.textContent = t('errorBanner');
+    dom.statusBannerHelpBtn.hidden = false;
+    dom.statusBannerHelpBtn.textContent = t('sheetHelpBtn');
+  }
+}
+
+function buildRecoveryHtml() {
+  const officialBtnHtml = isOfficialSheetConfigured()
+    ? `<a href="${escapeHtml(CONFIG.OFFICIAL_SHEET_URL)}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">${escapeHtml(t('sheetOpenOfficialBtn'))}</a>`
+    : '';
+
+  const errorDetailHtml = appState.lastError
+    ? `<p class="recovery-card__detail"><strong>${escapeHtml(t('sheetRecoveryDetailLabel'))}</strong> ${escapeHtml(appState.lastError)}</p>`
+    : '';
+
+  return `
+    <h3 class="recovery-card__title">${escapeHtml(t('sheetRecoveryTitle'))}</h3>
+    <p class="recovery-card__intro">${escapeHtml(t('sheetRecoveryIntro'))}</p>
+    <ol class="recovery-card__steps">
+      <li>${escapeHtml(t('sheetRecoveryStep1'))}</li>
+      <li>${escapeHtml(t('sheetRecoveryStep2'))}</li>
+      <li>${escapeHtml(t('sheetRecoveryStep3'))}</li>
+    </ol>
+    ${errorDetailHtml}
+    <div class="recovery-card__actions">
+      <button type="button" class="btn btn--primary btn--sm" data-action="retry-load">
+        ${escapeHtml(t('sheetRetryBtn'))}
+      </button>
+      ${officialBtnHtml}
+    </div>
+  `;
+}
+
+function renderSheetRecoveryPanel() {
+  if (!dom.sheetRecoveryPanel) return;
+
+  const hasSheetProblem =
+    appState.sourceMode === 'offline-cache' || appState.sourceMode === 'error';
+
+  if (!hasSheetProblem || !appState.showRecoveryPanel) {
+    dom.sheetRecoveryPanel.hidden = true;
+    dom.sheetRecoveryPanel.innerHTML = '';
+    return;
+  }
+
+  dom.sheetRecoveryPanel.innerHTML = buildRecoveryHtml();
+  dom.sheetRecoveryPanel.hidden = false;
+}
+
+function renderSheetStatusCard() {
+  if (!dom.sheetStatusCard) return;
+
+  const formattedTime = formatTimestamp(appState.cachedAt || appState.schedule?.updatedAt) || '—';
+
+  if (appState.sourceMode === 'live') {
+    dom.sheetStatusBadge.textContent = t('sheetStatusLive');
+    dom.sheetStatusBadge.className = 'status-pill status-pill--active';
+    dom.sheetStatusDesc.textContent = t('sheetStatusDescLive', { time: formattedTime });
+    dom.sheetSettingsRecovery.hidden = true;
+    dom.sheetSettingsRecovery.innerHTML = '';
+  } else if (appState.sourceMode === 'demo') {
+    dom.sheetStatusBadge.textContent = t('sheetStatusDemo');
+    dom.sheetStatusBadge.className = 'status-pill status-pill--info';
+    dom.sheetStatusDesc.textContent = t('sheetStatusDescDemo');
+    dom.sheetSettingsRecovery.hidden = true;
+    dom.sheetSettingsRecovery.innerHTML = '';
+  } else if (appState.sourceMode === 'offline-cache') {
+    dom.sheetStatusBadge.textContent = t('sheetStatusOffline');
+    dom.sheetStatusBadge.className = 'status-pill status-pill--warn';
+    dom.sheetStatusDesc.textContent = t('sheetStatusDescOffline', { time: formattedTime });
+    dom.sheetSettingsRecovery.innerHTML = buildRecoveryHtml();
+    dom.sheetSettingsRecovery.hidden = false;
+  } else {
+    dom.sheetStatusBadge.textContent = t('sheetStatusError');
+    dom.sheetStatusBadge.className = 'status-pill status-pill--warn';
+    dom.sheetStatusDesc.textContent = t('sheetStatusDescError');
+    dom.sheetSettingsRecovery.innerHTML = buildRecoveryHtml();
+    dom.sheetSettingsRecovery.hidden = false;
   }
 }
 
 function renderLastUpdate() {
   if (!appState.schedule) {
-    dom.lastUpdateLabel.textContent = 'In attesa di aggiornamento…';
+    dom.lastUpdateLabel.textContent = t('waitingSubtitle');
     return;
   }
 
   const label = formatTimestamp(appState.schedule.updatedAt);
   if (appState.sourceMode === 'demo') {
-    dom.lastUpdateLabel.textContent = `Modalità Demo • Settimana simulata (${appState.schedule.zones.length} zone)`;
+    dom.lastUpdateLabel.textContent = t('demoSubtitle', {
+      count: appState.schedule.zones.length
+    });
   } else {
-    dom.lastUpdateLabel.textContent = `Aggiornato: ${label} • Scheda ${appState.schedule.sheetName || 'SETTIMANALE'}`;
+    dom.lastUpdateLabel.textContent = t('liveSubtitle', {
+      time: label,
+      sheet: appState.schedule.sheetName || 'SETTIMANALE'
+    });
   }
 }
 
 function renderFavorites() {
-  if (!appState.schedule) {
-    return;
-  }
+  if (!appState.schedule) return;
 
   const zoneMap = new Map(appState.schedule.zones.map((z) => [z.id, z]));
   const favoriteZones = appState.favorites
     .map((id) => zoneMap.get(id))
     .filter(Boolean);
 
-  dom.favoritesCount.textContent =
-    favoriteZones.length > 0 ? `${favoriteZones.length}` : '0';
+  dom.favoritesCount.textContent = `${favoriteZones.length}`;
 
   if (favoriteZones.length === 0) {
     dom.favoritesContainer.innerHTML = `
       <div class="onboarding-card">
-        <div class="onboarding-card__header">
-          <h3 class="onboarding-card__title">Configura le tue zone in 2 passi</h3>
-          <p class="onboarding-card__subtitle">
-            Nessun account richiesto: le scelte restano salvate sul tuo telefono.
-          </p>
+        <h3 class="onboarding-card__title">${escapeHtml(t('onboardingTitle'))}</h3>
+        <p class="onboarding-card__subtitle">${escapeHtml(t('onboardingSubtitle'))}</p>
+        <div class="onboarding-card__actions">
+          <button type="button" class="btn btn--primary btn--sm" data-action="focus-search">
+            ${escapeHtml(t('onboardingSearchBtn'))}
+          </button>
+          <button type="button" class="btn btn--ghost btn--sm" data-action="open-settings">
+            ${escapeHtml(t('onboardingSettingsBtn'))}
+          </button>
         </div>
-        <ol class="onboarding-steps">
-          <li class="onboarding-step">
-            <span class="onboarding-step__num" aria-hidden="true">1</span>
-            <div class="onboarding-step__body">
-              <strong>Cerca la tua via e seleziona la zona</strong>
-              <span>Tocca «Segui» sulla zona che ti interessa per fissarla qui in alto.</span>
-            </div>
-            <button type="button" class="btn btn--secondary btn--sm" data-action="focus-search">
-              Cerca via
-            </button>
-          </li>
-          <li class="onboarding-step">
-            <span class="onboarding-step__num" aria-hidden="true">2</span>
-            <div class="onboarding-step__body">
-              <strong>Attiva le notifiche</strong>
-              <span>Ti avvisiamo appena cambia o viene inserito un nuovo orario sul foglio.</span>
-            </div>
-            <button type="button" class="btn btn--primary btn--sm" data-action="trigger-push">
-              Notifiche
-            </button>
-          </li>
-        </ol>
       </div>
     `;
     return;
@@ -1123,6 +1359,8 @@ function renderFavorites() {
   dom.favoritesContainer.innerHTML = favoriteZones
     .map((zone) => renderFavoriteZoneCard(zone, dates))
     .join('');
+
+  alignWeekStripsToToday(dom.favoritesContainer);
 }
 
 function renderFavoriteZoneCard(zone, dates) {
@@ -1136,11 +1374,11 @@ function renderFavoriteZoneCard(zone, dates) {
     highlightHtml = `
       <div class="next-shift next-shift--time">
         <div class="next-shift__meta">
-          <span class="next-shift__eyebrow">Prossimo turno</span>
+          <span class="next-shift__eyebrow">${escapeHtml(t('nextShiftEyebrow'))}</span>
           ${dayTag}
         </div>
         <div class="next-shift__main">
-          <span class="next-shift__date">${escapeHtml(capitalizeFirst(nextShiftInfo.shift.date))}</span>
+          <span class="next-shift__date">${escapeHtml(localizeDateLabel(nextShiftInfo.shift.date))}</span>
           <span class="next-shift__time">${escapeHtml(nextShiftInfo.shift.timeFormatted)}</span>
         </div>
       </div>
@@ -1149,8 +1387,8 @@ function renderFavoriteZoneCard(zone, dates) {
     highlightHtml = `
       <div class="next-shift next-shift--notice">
         <div class="next-shift__meta">
-          <span class="next-shift__eyebrow">Avviso servizio</span>
-          <span class="day-chip day-chip--warn">${escapeHtml(capitalizeFirst(nextShiftInfo.shift.date))}</span>
+          <span class="next-shift__eyebrow">${escapeHtml(t('noticeEyebrow'))}</span>
+          <span class="day-chip day-chip--warn">${escapeHtml(localizeDateLabel(nextShiftInfo.shift.date))}</span>
         </div>
         <div class="next-shift__notice-text">
           ${escapeHtml(nextShiftInfo.shift.rawValue)}
@@ -1160,18 +1398,20 @@ function renderFavoriteZoneCard(zone, dates) {
   } else {
     highlightHtml = `
       <div class="next-shift next-shift--empty">
-        <span class="next-shift__eyebrow">Stato settimana</span>
-        <p class="next-shift__empty-text">Nessun turno previsto questa settimana</p>
+        <span class="next-shift__eyebrow">${escapeHtml(t('weekStatusEyebrow'))}</span>
+        <p class="next-shift__empty-text">${escapeHtml(t('noShiftWeek'))}</p>
       </div>
     `;
   }
+
+  const shiftsWord = zone.shifts.length === 1 ? t('shiftSingular') : t('shiftPlural');
 
   return `
     <article class="zone-card zone-card--favorite" data-zone-id="${escapeHtml(zone.id)}">
       <div class="zone-card__top">
         <div class="zone-card__title-group">
           <span class="zone-badge zone-badge--favorite">${escapeHtml(zone.name)}</span>
-          <span class="zone-tag-meta">${zone.shifts.length} ${zone.shifts.length === 1 ? 'turno' : 'turni'} in tabella</span>
+          <span class="zone-tag-meta">${escapeHtml(t('shiftsInTable', { count: zone.shifts.length, word: shiftsWord }))}</span>
         </div>
         <button
           type="button"
@@ -1179,10 +1419,10 @@ function renderFavoriteZoneCard(zone, dates) {
           data-action="toggle-favorite"
           data-zone-id="${escapeHtml(zone.id)}"
           aria-pressed="true"
-          aria-label="Rimuovi ${escapeHtml(zone.name)} dalle tue zone"
+          aria-label="${escapeHtml(t('unfollowZoneAria', { name: zone.name }))}"
         >
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-          <span>Seguita</span>
+          <span>${escapeHtml(t('followed'))}</span>
         </button>
       </div>
 
@@ -1192,19 +1432,17 @@ function renderFavoriteZoneCard(zone, dates) {
 
       <details class="streets-details">
         <summary class="streets-details__summary">
-          <span>Vie incluse nella zona</span>
+          <span>${escapeHtml(t('streetsInZone'))}</span>
           <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
-        <p class="streets-details__text">${escapeHtml(zone.streets || 'Elenco vie non disponibile.')}</p>
+        <p class="streets-details__text">${escapeHtml(zone.streets || t('streetsUnavailable'))}</p>
       </details>
     </article>
   `;
 }
 
 function renderSearchSuggestions(searchOutcome, dates) {
-  if (!dom.searchSuggestions) {
-    return;
-  }
+  if (!dom.searchSuggestions) return;
 
   const query = appState.searchQuery.trim();
   const shouldHide =
@@ -1224,8 +1462,8 @@ function renderSearchSuggestions(searchOutcome, dates) {
 
   const zoneById = new Map((appState.schedule?.zones || []).map((z) => [z.id, z]));
   const headingText = searchOutcome.hasOnlyFuzzy
-    ? 'Forse cercavi una di queste vie?'
-    : 'Corrispondenze trovate negli elenchi';
+    ? t('suggestionsHeaderFuzzy')
+    : t('suggestionsHeaderExact');
 
   const itemsHtml = searchOutcome.suggestions
     .map((item) => {
@@ -1236,14 +1474,14 @@ function renderSearchSuggestions(searchOutcome, dates) {
       if (nextInfo.kind === 'time') {
         nextLabel = `${formatShortDate(nextInfo.shift.date)} • ${nextInfo.shift.timeFormatted}`;
       } else if (nextInfo.kind === 'notice') {
-        nextLabel = 'Avviso';
+        nextLabel = t('noticePillValue');
       }
 
       let noteChip = '';
       if (item.note) {
         noteChip = `<span class="suggestion-item__note">${escapeHtml(item.note)}</span>`;
       } else if (item.kind === 'fuzzy') {
-        noteChip = '<span class="suggestion-item__note">simile</span>';
+        noteChip = `<span class="suggestion-item__note">${escapeHtml(t('similarTag'))}</span>`;
       }
 
       const displayLabel = highlightText(item.label, query);
@@ -1272,7 +1510,7 @@ function renderSearchSuggestions(searchOutcome, dates) {
   dom.searchSuggestions.innerHTML = `
     <div class="search-suggestions__header">
       <span>${escapeHtml(headingText)}</span>
-      <span class="search-suggestions__tip">Tocca per selezionare</span>
+      <span class="search-suggestions__tip">${escapeHtml(t('suggestionsTip'))}</span>
     </div>
     <div class="search-suggestions__list">${itemsHtml}</div>
   `;
@@ -1280,9 +1518,7 @@ function renderSearchSuggestions(searchOutcome, dates) {
 }
 
 function renderAllZones() {
-  if (!appState.schedule) {
-    return;
-  }
+  if (!appState.schedule) return;
 
   const allZones = appState.schedule.zones || [];
   const dates = appState.schedule.dates || [];
@@ -1293,18 +1529,26 @@ function renderAllZones() {
   renderSearchSuggestions(searchOutcome, dates);
 
   if (query) {
-    dom.zonesCount.textContent = searchOutcome.hasOnlyFuzzy
-      ? `${filtered.length} ${filtered.length === 1 ? 'proposta simile' : 'proposte simili'}`
-      : `${filtered.length} di ${allZones.length} zone`;
+    if (searchOutcome.hasOnlyFuzzy) {
+      dom.zonesCount.textContent =
+        filtered.length === 1
+          ? t('zonesCountSimilarOne')
+          : t('zonesCountSimilarMany', { found: filtered.length });
+    } else {
+      dom.zonesCount.textContent = t('zonesCountFiltered', {
+        found: filtered.length,
+        total: allZones.length
+      });
+    }
   } else {
-    dom.zonesCount.textContent = `${allZones.length} zone`;
+    dom.zonesCount.textContent = t('zonesCountAll', { total: allZones.length });
   }
 
   if (filtered.length === 0) {
     dom.zonesContainer.innerHTML = `
       <div class="empty-state">
-        <p class="empty-state__title">Nessuna zona trovata per «${escapeHtml(query)}»</p>
-        <p class="empty-state__hint">Prova con il solo nome della via (es. «Lenin», «Curiel», «Umberto», «Buagimi»), un codice («F16», «B 12») o la zona («8», «11A»).</p>
+        <p class="empty-state__title">${escapeHtml(t('emptySearchTitle', { query }))}</p>
+        <p class="empty-state__hint">${escapeHtml(t('emptySearchHint'))}</p>
       </div>
     `;
     return;
@@ -1320,18 +1564,18 @@ function renderAllZones() {
       const matchedStreets = entry.matchedStreets || [];
       const streetsMatch = query.length > 0 && matchedStreets.length > 0;
 
-      let summaryBadgeHtml = '<span class="mini-status mini-status--empty">Nessun turno</span>';
+      let summaryBadgeHtml = `<span class="mini-status mini-status--empty">${escapeHtml(t('noShiftMini'))}</span>`;
       if (nextInfo.kind === 'time') {
         const shortDay = formatShortDate(nextInfo.shift.date);
         summaryBadgeHtml = `<span class="mini-status mini-status--time">${escapeHtml(shortDay)} • ${escapeHtml(nextInfo.shift.timeFormatted)}</span>`;
       } else if (nextInfo.kind === 'notice') {
-        summaryBadgeHtml = `<span class="mini-status mini-status--warn">Avviso: ${escapeHtml(truncateText(nextInfo.shift.rawValue, 32))}</span>`;
+        summaryBadgeHtml = `<span class="mini-status mini-status--warn">${escapeHtml(t('noticeMiniPrefix'))}: ${escapeHtml(truncateText(nextInfo.shift.rawValue, 30))}</span>`;
       }
 
       const highlightedName = highlightText(zone.name, query);
       const highlightedStreets = streetsMatch
-        ? highlightMatchedStreets(zone.streets || 'Elenco vie non disponibile.', matchedStreets, query)
-        : highlightText(zone.streets || 'Elenco vie non disponibile.', query);
+        ? highlightMatchedStreets(zone.streets || t('streetsUnavailable'), matchedStreets, query)
+        : highlightText(zone.streets || t('streetsUnavailable'), query);
 
       let matchBannerHtml = '';
       if (streetsMatch) {
@@ -1339,10 +1583,10 @@ function renderAllZones() {
         const extraCount = matchedStreets.length - 1;
         const prefixText =
           primary.kind === 'fuzzy'
-            ? 'Corrispondenza simile'
+            ? t('matchSimilarLabel')
             : primary.kind === 'range'
-              ? 'Via nel tratto'
-              : 'Via trovata';
+              ? t('matchRangeLabel')
+              : t('matchFoundLabel');
         const noteText = primary.note ? ` (${primary.note})` : '';
         const extraText = extraCount > 0 ? ` +${extraCount}` : '';
         matchBannerHtml = `
@@ -1366,10 +1610,10 @@ function renderAllZones() {
               data-action="toggle-favorite"
               data-zone-id="${escapeHtml(zone.id)}"
               aria-pressed="${isFav ? 'true' : 'false'}"
-              aria-label="${isFav ? 'Rimuovi' : 'Aggiungi'} ${escapeHtml(zone.name)} ${isFav ? 'dalle' : 'alle'} tue zone"
+              aria-label="${escapeHtml(isFav ? t('unfollowZoneAria', { name: zone.name }) : t('followZoneAria', { name: zone.name }))}"
             >
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-              <span>${isFav ? 'Seguita' : 'Segui'}</span>
+              <span>${escapeHtml(isFav ? t('followed') : t('follow'))}</span>
             </button>
           </div>
 
@@ -1379,7 +1623,7 @@ function renderAllZones() {
 
           <details class="streets-details"${streetsMatch ? ' open' : ''}>
             <summary class="streets-details__summary">
-              <span>Vie della zona</span>
+              <span>${escapeHtml(t('streetsOfZone'))}</span>
               <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </summary>
             <p class="streets-details__text">${highlightedStreets}</p>
@@ -1388,7 +1632,13 @@ function renderAllZones() {
       `;
     })
     .join('');
+
+  alignWeekStripsToToday(dom.zonesContainer);
 }
+
+/* ============================================================================
+ * BARRA GIORNI SCORREVOLE (GIORNO CORRENTE NELLA 3ª COLONNA)
+ * ========================================================================== */
 
 function renderWeekPills(zone, dates) {
   if (!dates || dates.length === 0) {
@@ -1406,19 +1656,20 @@ function renderWeekPills(zone, dates) {
       const isPast = parsedDate ? parsedDate.getTime() < todayStart.getTime() : false;
 
       const { weekdayShort, dayNum } = splitShortDateParts(dateLabel);
+      const localizedDate = localizeDateLabel(dateLabel);
 
       let stateClass = 'week-pill--empty';
       let valueHtml = '<span class="week-pill__value">—</span>';
-      let titleAttr = `${dateLabel}: nessun turno`;
+      let titleAttr = t('dayTooltipNone', { date: localizedDate });
 
       if (shift && shift.type === 'time') {
         stateClass = 'week-pill--time';
         valueHtml = `<span class="week-pill__value">${escapeHtml(shift.timeFormatted)}</span>`;
-        titleAttr = `${dateLabel}: erogazione ore ${shift.timeFormatted}`;
+        titleAttr = t('dayTooltipTime', { date: localizedDate, time: shift.timeFormatted });
       } else if (shift && shift.type === 'notice') {
         stateClass = 'week-pill--notice';
-        valueHtml = '<span class="week-pill__value">Avviso</span>';
-        titleAttr = `${dateLabel}: ${shift.rawValue}`;
+        valueHtml = `<span class="week-pill__value">${escapeHtml(t('noticePillValue'))}</span>`;
+        titleAttr = t('dayTooltipNotice', { date: localizedDate, text: shift.rawValue });
       }
 
       const classes = [
@@ -1431,7 +1682,7 @@ function renderWeekPills(zone, dates) {
         .join(' ');
 
       return `
-        <div class="${classes}" title="${escapeHtml(titleAttr)}">
+        <div class="${classes}" role="listitem" title="${escapeHtml(titleAttr)}">
           <span class="week-pill__day">${escapeHtml(weekdayShort)}</span>
           <span class="week-pill__num">${escapeHtml(dayNum)}</span>
           ${valueHtml}
@@ -1440,7 +1691,61 @@ function renderWeekPills(zone, dates) {
     })
     .join('');
 
-  return `<div class="week-grid" role="list" aria-label="Turni della settimana per ${escapeHtml(zone.name)}">${pillsHtml}</div>`;
+  return `
+    <div class="week-strip-wrap">
+      <button
+        type="button"
+        class="week-scroll-btn week-scroll-btn--prev"
+        data-action="scroll-week"
+        data-dir="-1"
+        aria-label="${escapeHtml(t('scrollDaysLeftAria'))}"
+        title="${escapeHtml(t('scrollDaysLeftAria'))}"
+      >
+        ‹
+      </button>
+      <div class="week-grid" role="list" aria-label="${escapeHtml(t('weekGridAria', { name: zone.name }))}">
+        ${pillsHtml}
+      </div>
+      <button
+        type="button"
+        class="week-scroll-btn week-scroll-btn--next"
+        data-action="scroll-week"
+        data-dir="1"
+        aria-label="${escapeHtml(t('scrollDaysRightAria'))}"
+        title="${escapeHtml(t('scrollDaysRightAria'))}"
+      >
+        ›
+      </button>
+    </div>
+  `;
+}
+
+function measurePillStep(strip) {
+  const pills = strip.querySelectorAll('.week-pill');
+  if (pills.length >= 2) {
+    const delta = pills[1].offsetLeft - pills[0].offsetLeft;
+    if (delta > 0) return delta;
+  }
+  return pills[0] ? pills[0].offsetWidth + 7 : 80;
+}
+
+/**
+ * Allinea ogni barra giornaliera in modo che il giorno corrente (.is-today)
+ * compaia nella 3ª colonna verticale visibile (2 giorni passati a sinistra, futuri a destra).
+ */
+function alignWeekStripsToToday(container) {
+  if (!container) return;
+
+  requestAnimationFrame(() => {
+    const strips = container.querySelectorAll('.week-grid');
+    strips.forEach((strip) => {
+      const todayPill = strip.querySelector('.week-pill.is-today');
+      if (!todayPill) return;
+      const step = measurePillStep(strip);
+      const targetLeft = Math.max(0, todayPill.offsetLeft - step * 2);
+      strip.scrollLeft = targetLeft;
+    });
+  });
 }
 
 function renderLoadingSkeleton() {
@@ -1452,15 +1757,8 @@ function renderLoadingSkeleton() {
   dom.zonesContainer.innerHTML = skeleton;
 }
 
-function renderErrorState(message) {
-  const html = `
-    <div class="empty-state empty-state--error">
-      <p class="empty-state__title">Impossibile caricare i turni idrici</p>
-      <p class="empty-state__hint">${escapeHtml(message || 'Controlla la connessione a Internet e riprova.')}</p>
-      <button type="button" class="btn btn--primary btn--sm" data-action="retry-load">Riprova</button>
-    </div>
-  `;
-  dom.favoritesContainer.innerHTML = html;
+function renderErrorState() {
+  dom.favoritesContainer.innerHTML = '';
   dom.zonesContainer.innerHTML = '';
 }
 
@@ -1473,32 +1771,21 @@ function getTodayStart() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-/**
- * Converte un'etichetta italiana (es. "giovedì 17 dicembre") in un oggetto Date locale.
- * Gestisce correttamente il passaggio d'anno tra dicembre e gennaio.
- */
 function parseItalianDateLabel(label) {
-  if (!label) {
-    return null;
-  }
+  if (!label) return null;
 
   const normalized = label.toLowerCase().trim();
   const match = normalized.match(/(\d{1,2})\s+([a-zà-ù]+)/i);
-  if (!match) {
-    return null;
-  }
+  if (!match) return null;
 
   const day = parseInt(match[1], 10);
   const monthName = match[2];
   const month = ITALIAN_MONTH_MAP[monthName];
-  if (month === undefined || Number.isNaN(day)) {
-    return null;
-  }
+  if (month === undefined || Number.isNaN(day)) return null;
 
   const now = new Date();
   let year = now.getFullYear();
 
-  // Gestione cambio anno (es. a fine dicembre si legge una data di gennaio, o viceversa)
   if (now.getMonth() === 11 && month === 0) {
     year += 1;
   } else if (now.getMonth() === 0 && month === 11) {
@@ -1508,10 +1795,6 @@ function parseItalianDateLabel(label) {
   return new Date(year, month, day);
 }
 
-/**
- * Trova il prossimo turno utile (da oggi in poi) per la zona.
- * Se esistono solo turni con date non parsabili, usa il primo in ordine di tabella.
- */
 function resolveNextShift(shifts, dates) {
   if (!shifts || shifts.length === 0) {
     return { kind: 'empty', shift: null, relativeTag: null };
@@ -1528,7 +1811,6 @@ function resolveNextShift(shifts, dates) {
     return idxA - idxB;
   });
 
-  // Cerca il primo turno da oggi in avanti
   let chosen = null;
   let chosenDate = null;
 
@@ -1548,9 +1830,9 @@ function resolveNextShift(shifts, dates) {
   let relativeTag = null;
   if (chosenDate) {
     if (chosenDate.getTime() === todayStart.getTime()) {
-      relativeTag = 'Oggi';
+      relativeTag = t('todayTag');
     } else if (chosenDate.getTime() === tomorrowStart.getTime()) {
-      relativeTag = 'Domani';
+      relativeTag = t('tomorrowTag');
     }
   }
 
@@ -1563,8 +1845,7 @@ function resolveNextShift(shifts, dates) {
 
 function splitShortDateParts(label) {
   const parts = String(label || '').trim().split(/\s+/);
-  const rawDay = (parts[0] || '').toLowerCase();
-  const weekdayShort = WEEKDAY_SHORT_MAP[rawDay] || parts[0]?.slice(0, 3) || '—';
+  const weekdayShort = localizeWeekdayShort(parts[0] || '');
   const dayNum = parts[1] || '';
   return { weekdayShort, dayNum };
 }
@@ -1591,22 +1872,15 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/**
- * Evidenzia in sicurezza i termini cercati nel testo senza introdurre HTML non sanitizzato.
- */
 function highlightText(sourceText, query) {
   const raw = String(sourceText || '');
   const trimmed = String(query || '').trim();
-  if (!trimmed) {
-    return escapeHtml(raw);
-  }
+  if (!trimmed) return escapeHtml(raw);
 
   const terms = Array.from(
-    new Set(trimmed.split(/\s+/).filter((t) => t.length >= 2 || /^\d+$/.test(t)))
+    new Set(trimmed.split(/\s+/).filter((term) => term.length >= 2 || /^\d+$/.test(term)))
   );
-  if (terms.length === 0) {
-    return escapeHtml(raw);
-  }
+  if (terms.length === 0) return escapeHtml(raw);
 
   const pattern = new RegExp(`(${terms.map(escapeRegex).join('|')})`, 'gi');
   const parts = raw.split(pattern);
@@ -1620,10 +1894,6 @@ function highlightText(sourceText, query) {
     .join('');
 }
 
-/**
- * Evidenzia nell'elenco vie della zona le voci reali trovate dal motore di ricerca
- * (funziona anche con errori di battitura, codici come "f16" -> "Via F/16" o intervalli "b5" -> "Via B/1 a Via B/9").
- */
 function highlightMatchedStreets(streetsText, matchedStreets, query) {
   const raw = String(streetsText || '');
   const labels = Array.from(
@@ -1646,27 +1916,17 @@ function highlightMatchedStreets(streetsText, matchedStreets, query) {
     .join('');
 }
 
-function capitalizeFirst(str) {
-  if (!str) {
-    return '';
-  }
-  return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
 function truncateText(text, maxLen) {
   const str = String(text || '');
   return str.length > maxLen ? `${str.slice(0, maxLen - 1)}…` : str;
 }
 
 function formatTimestamp(isoString) {
-  if (!isoString) {
-    return '';
-  }
+  if (!isoString) return '';
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  return new Intl.DateTimeFormat('it-IT', {
+  if (Number.isNaN(date.getTime())) return '';
+  const locale = getLang() === 'en' ? 'en-GB' : 'it-IT';
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -1675,9 +1935,7 @@ function formatTimestamp(isoString) {
 }
 
 function showToast(message) {
-  if (!dom.toast) {
-    return;
-  }
+  if (!dom.toast) return;
   dom.toast.textContent = message;
   dom.toast.classList.add('is-visible');
   clearTimeout(toastTimer);

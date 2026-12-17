@@ -1,0 +1,609 @@
+/**
+ * Turni Idrici Raffadali — Internazionalizzazione (Italiano / Inglese)
+ *
+ * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
+ */
+
+import { CONFIG } from './config.js?v=5';
+
+export const SUPPORTED_LANGS = ['it', 'en'];
+
+const TRANSLATIONS = {
+  it: {
+    appTitle: 'Turni Idrici Raffadali',
+    loadingSubtitle: 'Caricamento turni settimanali…',
+    waitingSubtitle: 'In attesa di aggiornamento…',
+    installApp: 'Installa App',
+    refreshAria: 'Aggiorna turni dal foglio ufficiale',
+    refreshTitle: 'Aggiorna turni',
+    settingsAria: 'Apri impostazioni (notifiche, GPS, stato foglio)',
+    settingsTitle: 'Impostazioni',
+    langSwitchAria: 'Passa alla lingua inglese',
+    langSwitchTitle: 'Cambia lingua (IT / EN)',
+    themeToLightAria: 'Attiva tema chiaro',
+    themeToLightTitle: 'Passa al tema chiaro',
+    themeToDarkAria: 'Attiva tema scuro',
+    themeToDarkTitle: 'Passa al tema scuro',
+
+    demoSubtitle: 'Modalità Demo • Calendario simulato ({count} zone)',
+    liveSubtitle: 'Aggiornato: {time} • Scheda {sheet}',
+    demoBanner:
+      'Modalità Demo attiva — dati di esempio realistici. Configura APPS_SCRIPT_URL in js/config.js per collegare il foglio ufficiale.',
+    offlineBannerWithTime:
+      'Foglio Google non raggiungibile — mostrati gli ultimi dati salvati ({time}).',
+    offlineBannerGeneric:
+      'Foglio Google non raggiungibile — mostrati gli ultimi dati salvati sul dispositivo.',
+    errorBanner:
+      'Impossibile accedere al foglio Google ufficiale e nessun dato salvato in locale.',
+    sheetHelpBtn: 'Come risolvere',
+
+    iosTitle: 'Installa su iPhone / iPad',
+    iosTextHtml:
+      'Tocca <strong>Condividi</strong> e poi <strong>Aggiungi alla schermata Home</strong> per avere l’app subito pronta e attivare anche le notifiche.',
+    iosCloseAria: 'Chiudi suggerimento iOS',
+
+    favoritesTitle: 'Le tue zone',
+    searchSectionTitle: 'Cerca la tua via o zona',
+    searchPlaceholder: 'Es. Lenin, F16, B 12, Curiel, Buagimi, Zona 8…',
+    searchAria: 'Cerca la tua via o zona',
+    searchClearAria: 'Cancella ricerca',
+    searchHintHtml:
+      'Puoi scrivere anche solo il nome o il codice (es. <strong>lenin</strong>, <strong>f16</strong>, <strong>b 12</strong>) senza «Via» o «Piazza».',
+
+    onboardingTitle: 'Scegli la tua zona in un attimo',
+    onboardingSubtitle:
+      'Cerca la tua via qui sotto e tocca «Segui»: la tua zona resterà sempre fissata qui in alto.',
+    onboardingSearchBtn: 'Cerca la mia via',
+    onboardingSettingsHint: 'Vuoi attivare notifiche o GPS?',
+    onboardingSettingsBtn: 'Apri Impostazioni',
+
+    nextShiftEyebrow: 'Prossimo turno',
+    noticeEyebrow: 'Avviso servizio',
+    weekStatusEyebrow: 'Stato settimana',
+    noShiftWeek: 'Nessun turno previsto nei prossimi giorni',
+    noShiftMini: 'Nessun turno',
+    noticeMiniPrefix: 'Avviso',
+    noticePillValue: 'Rinvio',
+    todayTag: 'Oggi',
+    tomorrowTag: 'Domani',
+    shiftSingular: 'turno',
+    shiftPlural: 'turni',
+    shiftsInTable: '{count} {word} in tabella',
+    follow: 'Segui',
+    followed: 'Seguita',
+    followZoneAria: 'Aggiungi {name} alle tue zone',
+    unfollowZoneAria: 'Rimuovi {name} dalle tue zone',
+    streetsInZone: 'Vie incluse nella zona',
+    streetsOfZone: 'Vie della zona',
+    streetsUnavailable: 'Elenco vie non disponibile.',
+    scrollDaysLeftAria: 'Scorri ai giorni precedenti',
+    scrollDaysRightAria: 'Scorri ai giorni successivi',
+    weekGridAria: 'Turni dei giorni per {name}',
+    dayTooltipNone: '{date}: nessun turno',
+    dayTooltipTime: '{date}: erogazione ore {time}',
+    dayTooltipNotice: '{date}: {text}',
+
+    suggestionsHeaderExact: 'Corrispondenze trovate negli elenchi',
+    suggestionsHeaderFuzzy: 'Forse cercavi una di queste vie?',
+    suggestionsTip: 'Tocca per selezionare',
+    similarTag: 'simile',
+    matchFoundLabel: 'Via trovata',
+    matchSimilarLabel: 'Corrispondenza simile',
+    matchRangeLabel: 'Via nel tratto',
+    zonesCountAll: '{total} zone',
+    zonesCountFiltered: '{found} di {total} zone',
+    zonesCountSimilarOne: '1 proposta simile',
+    zonesCountSimilarMany: '{found} proposte simili',
+    emptySearchTitle: 'Nessuna zona trovata per «{query}»',
+    emptySearchHint:
+      'Prova con il solo nome della via (es. «Lenin», «Curiel», «Umberto», «Buagimi»), un codice («F16», «B 12») o la zona («8», «11A»).',
+
+    // Settings Modal
+    settingsHeading: 'Impostazioni',
+    settingsSubtitle: 'Gestisci notifiche, posizione GPS e stato del collegamento al foglio Google.',
+    settingsCloseBtn: 'Chiudi',
+    settingsCloseAria: 'Chiudi impostazioni',
+
+    // Push
+    pushTitle: 'Notifiche Push',
+    pushStatusChecking: 'Verifica…',
+    pushStatusActive: 'Attive',
+    pushStatusInactive: 'Disattivate',
+    pushStatusDenied: 'Permesso negato',
+    pushStatusIos: 'Installa su Home',
+    pushStatusUnconfigured: 'Non configurate',
+    pushStatusUnsupported: 'Non supportate',
+    pushDescActiveWithFavs:
+      'Riceverai un avviso automatico per {count} {word}.',
+    pushZoneWordOne: 'zona selezionata',
+    pushZoneWordMany: 'zone selezionate',
+    pushDescActiveNoFavs:
+      'Notifiche attive: seleziona almeno una zona preferita per ricevere gli avvisi mirati.',
+    pushDescInactive:
+      'Attiva le notifiche per ricevere un avviso appena viene pubblicato o modificato un turno.',
+    pushDescDenied: 'Il browser ha bloccato le notifiche per questo sito.',
+    pushDescIos:
+      'Su iOS 16.4+ le notifiche push si attivano aprendo l’app dalla schermata Home.',
+    pushDescUnconfigured:
+      'Inserisci ONESIGNAL_APP_ID in js/config.js per abilitare le notifiche push automatiche.',
+    pushDescUnsupported:
+      'Questo browser non supporta le notifiche Web Push. Puoi comunque consultare i turni offline.',
+    pushDescChecking: 'Inizializzazione del servizio notifiche…',
+    pushBtnEnable: 'Attiva notifiche',
+    pushBtnDisable: 'Disattiva',
+    pushBtnDeniedHelp: 'Come riattivare',
+    pushBtnIosHelp: 'Vedi istruzioni',
+    pushBtnUnconfigured: 'Non configurate',
+    pushBtnUnsupported: 'Non disponibili',
+    pushBtnWait: 'Attendi…',
+    pushDeniedGuideTitle: 'Come riattivare le notifiche bloccate:',
+    pushDeniedStep1: 'Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.',
+    pushDeniedStep2Html: 'Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.',
+    pushDeniedStep3: 'Ricarica la pagina e premi di nuovo il pulsante qui sopra.',
+
+    // Geolocation
+    geoTitle: 'Geolocalizzazione',
+    geoStatusOff: 'Disattivata',
+    geoStatusDenied: 'Permesso negato',
+    geoStatusUnsupported: 'Non supportata',
+    geoStatusLocating: 'Rilevamento…',
+    geoStatusReady: 'Attiva (pronta)',
+    geoStatusError: 'Errore GPS',
+    geoStatusOutOfArea: 'Fuori area',
+    geoStatusInArea: 'A Raffadali',
+    geoDescOff:
+      'Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.',
+    geoDescOn:
+      'Attiva su richiesta: tocca «Rileva posizione» solo quando sei nella via della fornitura a Raffadali.',
+    geoDescUnsupported:
+      'Questo browser o dispositivo non supporta la geolocalizzazione. Usa la barra di ricerca per trovare la tua via.',
+    geoBtnEnable: 'Attiva GPS',
+    geoBtnDisable: 'Disattiva',
+    geoBtnDetect: 'Rileva posizione',
+    geoBtnRefresh: 'Aggiorna posizione',
+    geoBtnWait: 'Attendi…',
+    geoBtnUnavailable: 'Non disponibile',
+    geoLocatingText: 'Rilevamento posizione GPS in corso (solo su tua richiesta)…',
+    geoOutOfAreaTitle: 'Posizione fuori dal Comune di Raffadali',
+    geoOutOfAreaDetailMunicipality: 'Comune rilevato: {place} (~{km} km da Raffadali)',
+    geoOutOfAreaDetailDistance: 'Distanza stimata: circa {km} km dal centro di Raffadali',
+    geoOutOfAreaBody:
+      '{detail}. La ricerca e le tue zone non sono state modificate: usa la barra di ricerca per trovare la via della tua fornitura.',
+    geoDetectedTitle: 'Posizione rilevata: {street}{accuracy}',
+    geoMatchedBody: 'Corrispondenza trovata: {zone} ({matchedStreet}).',
+    geoShowZoneBtn: 'Mostra {zone}',
+    geoNoDirectMatchBody:
+      'Nessuna corrispondenza automatica diretta per questa via: prova a cercarla manualmente per vedere le vie vicine.',
+    geoSearchStreetBtn: 'Cerca «{street}»',
+    geoInAreaNoStreetTitle: 'Ti trovi nell’area di Raffadali{accuracy}',
+    geoInAreaNoStreetBody:
+      'Non è stato possibile ricavare automaticamente il nome della via (connessione assente o via non mappata). Usa la barra di ricerca.',
+
+    // Sheet Status & Recovery
+    sheetStatusTitle: 'Collegamento Foglio Google',
+    sheetStatusDemo: 'Modalità Demo',
+    sheetStatusLive: 'Collegato',
+    sheetStatusOffline: 'Copia locale (offline)',
+    sheetStatusError: 'Non raggiungibile',
+    sheetStatusDescDemo:
+      'L’app sta usando i dati dimostrativi locali perché APPS_SCRIPT_URL non è ancora configurato in js/config.js.',
+    sheetStatusDescLive:
+      'Collegamento attivo al foglio ufficiale. Ultima lettura: {time}.',
+    sheetStatusDescOffline:
+      'Il foglio Google non ha risposto all’ultimo tentativo: stai vedendo la copia salvata il {time}.',
+    sheetStatusDescError:
+      'Impossibile leggere i dati dal foglio Google ufficiale e nessuna copia locale è disponibile.',
+    sheetRetryBtn: 'Riprova connessione',
+    sheetOpenOfficialBtn: 'Apri foglio Google ufficiale ↗',
+    sheetRecoveryTitle: 'Impossibile accedere al foglio Google ufficiale',
+    sheetRecoveryIntro:
+      'Può dipendere da un problema momentaneo di rete o da una modifica sul foglio. Prova questi passaggi in ordine:',
+    sheetRecoveryStep1:
+      'Controlla che Wi-Fi o dati mobili siano attivi e premi «Riprova connessione».',
+    sheetRecoveryStep2:
+      'Se la connessione funziona, apri direttamente il foglio Google ufficiale dal pulsante qui sotto per consultare comunque gli orari.',
+    sheetRecoveryStep3:
+      'Se il foglio Google si apre ma l’app continua a dare errore, segnala al gestore di verificare il deploy di Google Apps Script (permessi «Chiunque») e che la scheda si chiami ancora «SETTIMANALE».',
+    sheetRecoveryDetailLabel: 'Dettaglio tecnico:',
+
+    // Duplicate instance overlay
+    dupTitleAlreadyOpen: 'App già aperta su questo dispositivo',
+    dupDescAlreadyOpen:
+      'Turni Idrici Raffadali è già in esecuzione in un’altra scheda o finestra. Per evitare doppie esecuzioni, l’app resta attiva in una sola istanza alla volta.',
+    dupTitleTakenOver: 'Sessione trasferita in un’altra finestra',
+    dupDescTakenOver:
+      'Hai scelto di usare Turni Idrici Raffadali in un’altra scheda o finestra su questo dispositivo. Questa istanza è stata messa in pausa.',
+    dupBtnUseHere: 'Usa questa finestra',
+    dupBtnBringBack: 'Riporta qui l’app',
+    dupBtnActivating: 'Attivazione…',
+    dupBtnClose: 'Chiudi scheda',
+    dupTakeoverFailNote:
+      'Chiudi l’altra scheda già aperta e poi premi di nuovo «Usa questa finestra».',
+    dupCloseManualNote:
+      'Se il browser non chiude automaticamente la scheda, chiudila manualmente e torna alla finestra già aperta.',
+
+    // Footer & Toasts
+    footerNote:
+      'Dati letti dal calendario settimanale dell’erogazione idrica del Comune di Raffadali.',
+    footerOfficialLink: 'Apri foglio Google ufficiale ↗',
+    footerMeta: 'PWA installabile • Funziona anche offline',
+    toastOnlineRefresh: 'Connessione ripristinata. Aggiornamento turni…',
+    toastInstalled: 'App installata correttamente sullo smartphone!',
+    toastDemoRefreshed: 'Dati dimostrativi aggiornati.',
+    toastLiveRefreshed: 'Turni aggiornati dal foglio ufficiale.',
+    toastOfflineFallback: 'Foglio Google non raggiungibile: mostrati gli ultimi turni salvati.',
+    toastFavAdded: '{name} aggiunta alle tue zone.',
+    toastFavRemoved: '{name} rimossa dalle tue zone.',
+    toastGeoDisabled: 'Geolocalizzazione disattivata.',
+    toastGeoUnsupported: 'Geolocalizzazione non supportata su questo browser.',
+    toastLangChanged: 'Lingua impostata su Italiano.'
+  },
+
+  en: {
+    appTitle: 'Raffadali Water Schedule',
+    loadingSubtitle: 'Loading water delivery schedule…',
+    waitingSubtitle: 'Waiting for update…',
+    installApp: 'Install App',
+    refreshAria: 'Refresh schedule from official Google Sheet',
+    refreshTitle: 'Refresh schedule',
+    settingsAria: 'Open settings (notifications, GPS, sheet status)',
+    settingsTitle: 'Settings',
+    langSwitchAria: 'Switch language to Italian',
+    langSwitchTitle: 'Switch language (IT / EN)',
+    themeToLightAria: 'Switch to light theme',
+    themeToLightTitle: 'Switch to light theme',
+    themeToDarkAria: 'Switch to dark theme',
+    themeToDarkTitle: 'Switch to dark theme',
+
+    demoSubtitle: 'Demo Mode • Simulated schedule ({count} zones)',
+    liveSubtitle: 'Updated: {time} • Sheet {sheet}',
+    demoBanner:
+      'Demo Mode active — realistic sample data. Set APPS_SCRIPT_URL in js/config.js to connect the official Google Sheet.',
+    offlineBannerWithTime:
+      'Unable to reach the official Google Sheet — showing last saved data ({time}).',
+    offlineBannerGeneric:
+      'Unable to reach the official Google Sheet — showing last saved data on this device.',
+    errorBanner:
+      'Unable to access the official Google Sheet and no local backup is available.',
+    sheetHelpBtn: 'How to fix',
+
+    iosTitle: 'Install on iPhone / iPad',
+    iosTextHtml:
+      'Tap <strong>Share</strong> and then <strong>Add to Home Screen</strong> for instant access and push notifications.',
+    iosCloseAria: 'Dismiss iOS tip',
+
+    favoritesTitle: 'Your zones',
+    searchSectionTitle: 'Find your street or zone',
+    searchPlaceholder: 'e.g. Lenin, F16, B 12, Curiel, Buagimi, Zone 8…',
+    searchAria: 'Search your street or zone',
+    searchClearAria: 'Clear search',
+    searchHintHtml:
+      'Type just the street name or code (e.g. <strong>lenin</strong>, <strong>f16</strong>, <strong>b 12</strong>) — no need for “Via” or “Piazza”.',
+
+    onboardingTitle: 'Pick your zone in seconds',
+    onboardingSubtitle:
+      'Search for your street below and tap “Follow”: your zone will stay pinned right here at the top.',
+    onboardingSearchBtn: 'Find my street',
+    onboardingSettingsHint: 'Want push alerts or GPS?',
+    onboardingSettingsBtn: 'Open Settings',
+
+    nextShiftEyebrow: 'Next water delivery',
+    noticeEyebrow: 'Service notice',
+    weekStatusEyebrow: 'Schedule status',
+    noShiftWeek: 'No water delivery scheduled in the coming days',
+    noShiftMini: 'No delivery',
+    noticeMiniPrefix: 'Notice',
+    noticePillValue: 'Delayed',
+    todayTag: 'Today',
+    tomorrowTag: 'Tomorrow',
+    shiftSingular: 'delivery',
+    shiftPlural: 'deliveries',
+    shiftsInTable: '{count} {word} listed',
+    follow: 'Follow',
+    followed: 'Following',
+    followZoneAria: 'Add {name} to your zones',
+    unfollowZoneAria: 'Remove {name} from your zones',
+    streetsInZone: 'Streets included in this zone',
+    streetsOfZone: 'Zone streets',
+    streetsUnavailable: 'Street list unavailable.',
+    scrollDaysLeftAria: 'Scroll to earlier days',
+    scrollDaysRightAria: 'Scroll to later days',
+    weekGridAria: 'Daily schedule for {name}',
+    dayTooltipNone: '{date}: no water delivery',
+    dayTooltipTime: '{date}: water delivery at {time}',
+    dayTooltipNotice: '{date}: {text}',
+
+    suggestionsHeaderExact: 'Matching streets found',
+    suggestionsHeaderFuzzy: 'Did you mean one of these streets?',
+    suggestionsTip: 'Tap to select',
+    similarTag: 'similar',
+    matchFoundLabel: 'Matched street',
+    matchSimilarLabel: 'Close match',
+    matchRangeLabel: 'Street in range',
+    zonesCountAll: '{total} zones',
+    zonesCountFiltered: '{found} of {total} zones',
+    zonesCountSimilarOne: '1 close match',
+    zonesCountSimilarMany: '{found} close matches',
+    emptySearchTitle: 'No zone found for “{query}”',
+    emptySearchHint:
+      'Try just the street name (e.g. “Lenin”, “Curiel”, “Umberto”, “Buagimi”), a code (“F16”, “B 12”) or zone number (“8”, “11A”).',
+
+    // Settings Modal
+    settingsHeading: 'Settings',
+    settingsSubtitle: 'Manage push notifications, optional GPS location, and Google Sheet status.',
+    settingsCloseBtn: 'Close',
+    settingsCloseAria: 'Close settings',
+
+    // Push
+    pushTitle: 'Push Notifications',
+    pushStatusChecking: 'Checking…',
+    pushStatusActive: 'Active',
+    pushStatusInactive: 'Off',
+    pushStatusDenied: 'Permission blocked',
+    pushStatusIos: 'Install to Home',
+    pushStatusUnconfigured: 'Not configured',
+    pushStatusUnsupported: 'Unsupported',
+    pushDescActiveWithFavs:
+      'You will receive automatic alerts for {count} {word}.',
+    pushZoneWordOne: 'selected zone',
+    pushZoneWordMany: 'selected zones',
+    pushDescActiveNoFavs:
+      'Notifications are active: follow at least one zone to receive targeted alerts.',
+    pushDescInactive:
+      'Enable notifications to get alerted whenever a schedule is published or updated.',
+    pushDescDenied: 'Your browser blocked notifications for this site.',
+    pushDescIos:
+      'On iOS 16.4+, push notifications work after opening the app from your Home Screen.',
+    pushDescUnconfigured:
+      'Set ONESIGNAL_APP_ID in js/config.js to enable automatic push notifications.',
+    pushDescUnsupported:
+      'This browser does not support Web Push. You can still browse schedules offline.',
+    pushDescChecking: 'Initializing notification service…',
+    pushBtnEnable: 'Enable notifications',
+    pushBtnDisable: 'Disable',
+    pushBtnDeniedHelp: 'How to unblock',
+    pushBtnIosHelp: 'See instructions',
+    pushBtnUnconfigured: 'Not configured',
+    pushBtnUnsupported: 'Unavailable',
+    pushBtnWait: 'Please wait…',
+    pushDeniedGuideTitle: 'How to unblock notifications:',
+    pushDeniedStep1: 'Tap the lock or settings icon next to the website address.',
+    pushDeniedStep2Html: 'Open <em>Permissions → Notifications</em> and set it to <strong>Allow</strong>.',
+    pushDeniedStep3: 'Reload the page and tap the button above again.',
+
+    // Geolocation
+    geoTitle: 'Geolocation (GPS)',
+    geoStatusOff: 'Off',
+    geoStatusDenied: 'Permission blocked',
+    geoStatusUnsupported: 'Unsupported',
+    geoStatusLocating: 'Locating…',
+    geoStatusReady: 'On (ready)',
+    geoStatusError: 'GPS error',
+    geoStatusOutOfArea: 'Outside area',
+    geoStatusInArea: 'In Raffadali',
+    geoDescOff:
+      'Off by default: enable only when you are at your supply address in Raffadali, to prevent out-of-area detection.',
+    geoDescOn:
+      'On demand: tap “Detect location” only when you are at your street in Raffadali.',
+    geoDescUnsupported:
+      'This browser or device does not support geolocation. Use the search bar to find your street.',
+    geoBtnEnable: 'Enable GPS',
+    geoBtnDisable: 'Disable',
+    geoBtnDetect: 'Detect location',
+    geoBtnRefresh: 'Update location',
+    geoBtnWait: 'Please wait…',
+    geoBtnUnavailable: 'Unavailable',
+    geoLocatingText: 'Detecting GPS position (on your request only)…',
+    geoOutOfAreaTitle: 'Location is outside Raffadali',
+    geoOutOfAreaDetailMunicipality: 'Detected town: {place} (~{km} km from Raffadali)',
+    geoOutOfAreaDetailDistance: 'Estimated distance: about {km} km from Raffadali center',
+    geoOutOfAreaBody:
+      '{detail}. Your search and zones were not changed: use the search bar to find your supply street.',
+    geoDetectedTitle: 'Detected location: {street}{accuracy}',
+    geoMatchedBody: 'Matched zone: {zone} ({matchedStreet}).',
+    geoShowZoneBtn: 'Show {zone}',
+    geoNoDirectMatchBody:
+      'No direct match in the sheet for this street: search manually to see nearby suggestions.',
+    geoSearchStreetBtn: 'Search “{street}”',
+    geoInAreaNoStreetTitle: 'You are in the Raffadali area{accuracy}',
+    geoInAreaNoStreetBody:
+      'Could not resolve the exact street name (offline or unmapped street). Use the search bar instead.',
+
+    // Sheet Status & Recovery
+    sheetStatusTitle: 'Google Sheet Connection',
+    sheetStatusDemo: 'Demo Mode',
+    sheetStatusLive: 'Connected',
+    sheetStatusOffline: 'Saved copy (offline)',
+    sheetStatusError: 'Unreachable',
+    sheetStatusDescDemo:
+      'The app is using local demo data because APPS_SCRIPT_URL is not yet configured in js/config.js.',
+    sheetStatusDescLive:
+      'Connected to the official Google Sheet. Last sync: {time}.',
+    sheetStatusDescOffline:
+      'The Google Sheet could not be reached on the last attempt: showing your saved copy from {time}.',
+    sheetStatusDescError:
+      'Could not read data from the official Google Sheet and no local backup is available.',
+    sheetRetryBtn: 'Retry connection',
+    sheetOpenOfficialBtn: 'Open official Google Sheet ↗',
+    sheetRecoveryTitle: 'Unable to access the official Google Sheet',
+    sheetRecoveryIntro:
+      'This is usually a temporary connection hiccup or a sheet configuration change. Try these steps in order:',
+    sheetRecoveryStep1:
+      'Check that Wi-Fi or mobile data is active and tap “Retry connection”.',
+    sheetRecoveryStep2:
+      'If your internet works, open the official Google Sheet directly using the button below to read the schedule right away.',
+    sheetRecoveryStep3:
+      'If the Google Sheet opens directly while the app still fails, notify the maintainer to check the Google Apps Script deployment (“Anyone” access) and ensure the tab is still named “SETTIMANALE”.',
+    sheetRecoveryDetailLabel: 'Technical detail:',
+
+    // Duplicate instance overlay
+    dupTitleAlreadyOpen: 'App already open on this device',
+    dupDescAlreadyOpen:
+      'Raffadali Water Schedule is already running in another tab or window. To prevent duplicate instances, only one window stays active at a time.',
+    dupTitleTakenOver: 'Session moved to another window',
+    dupDescTakenOver:
+      'You chose to use Raffadali Water Schedule in another tab or window on this device. This instance has been paused.',
+    dupBtnUseHere: 'Use this window',
+    dupBtnBringBack: 'Bring app back here',
+    dupBtnActivating: 'Activating…',
+    dupBtnClose: 'Close tab',
+    dupTakeoverFailNote:
+      'Please close the other open tab first, then tap “Use this window” again.',
+    dupCloseManualNote:
+      'If your browser does not close this tab automatically, close it manually and switch back to the open window.',
+
+    // Footer & Toasts
+    footerNote:
+      'Data read from the weekly water distribution schedule of the Municipality of Raffadali.',
+    footerOfficialLink: 'Open official Google Sheet ↗',
+    footerMeta: 'Installable PWA • Works offline',
+    toastOnlineRefresh: 'Connection restored. Updating schedules…',
+    toastInstalled: 'App installed on your device!',
+    toastDemoRefreshed: 'Demo schedule refreshed.',
+    toastLiveRefreshed: 'Schedule updated from the official sheet.',
+    toastOfflineFallback: 'Google Sheet unreachable: showing last saved schedule.',
+    toastFavAdded: '{name} added to your zones.',
+    toastFavRemoved: '{name} removed from your zones.',
+    toastGeoDisabled: 'Geolocation disabled.',
+    toastGeoUnsupported: 'Geolocation is not supported on this browser.',
+    toastLangChanged: 'Language switched to English.'
+  }
+};
+
+const WEEKDAY_SHORT_BY_LANG = {
+  it: {
+    domenica: 'Dom',
+    lunedì: 'Lun',
+    lunedi: 'Lun',
+    martedì: 'Mar',
+    martedi: 'Mar',
+    mercoledì: 'Mer',
+    mercoledi: 'Mer',
+    giovedì: 'Gio',
+    giovedi: 'Gio',
+    venerdì: 'Ven',
+    venerdi: 'Ven',
+    sabato: 'Sab'
+  },
+  en: {
+    domenica: 'Sun',
+    lunedì: 'Mon',
+    lunedi: 'Mon',
+    martedì: 'Tue',
+    martedi: 'Tue',
+    mercoledì: 'Wed',
+    mercoledi: 'Wed',
+    giovedì: 'Thu',
+    giovedi: 'Thu',
+    venerdì: 'Fri',
+    venerdi: 'Fri',
+    sabato: 'Sat'
+  }
+};
+
+const WEEKDAY_FULL_EN = {
+  domenica: 'Sunday',
+  lunedì: 'Monday',
+  lunedi: 'Monday',
+  martedì: 'Tuesday',
+  martedi: 'Tuesday',
+  mercoledì: 'Wednesday',
+  mercoledi: 'Wednesday',
+  giovedì: 'Thursday',
+  giovedi: 'Thursday',
+  venerdì: 'Friday',
+  venerdi: 'Friday',
+  sabato: 'Saturday'
+};
+
+const MONTH_FULL_EN = {
+  gennaio: 'January',
+  febbraio: 'February',
+  marzo: 'March',
+  aprile: 'April',
+  maggio: 'May',
+  giugno: 'June',
+  luglio: 'July',
+  agosto: 'August',
+  settembre: 'September',
+  ottobre: 'October',
+  novembre: 'November',
+  dicembre: 'December'
+};
+
+let currentLang = 'it';
+
+export function getLang() {
+  return currentLang;
+}
+
+export function loadSavedLang() {
+  try {
+    const saved = localStorage.getItem(CONFIG.STORAGE_KEYS.LANG);
+    if (saved && SUPPORTED_LANGS.includes(saved)) {
+      return saved;
+    }
+  } catch {
+    // Default Italian
+  }
+  return 'it';
+}
+
+export function setLang(lang) {
+  currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'it';
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.LANG, currentLang);
+  } catch {
+    // Ignora errori localStorage
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = currentLang;
+  }
+  return currentLang;
+}
+
+/**
+ * Restituisce la stringa tradotta con eventuale sostituzione di segnaposto {key}.
+ */
+export function t(key, vars = null) {
+  const dict = TRANSLATIONS[currentLang] || TRANSLATIONS.it;
+  let template = dict[key] ?? TRANSLATIONS.it[key] ?? key;
+
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) {
+      template = template.replaceAll(`{${k}}`, String(v ?? ''));
+    }
+  }
+  return template;
+}
+
+/**
+ * Restituisce l'abbreviazione del giorno della settimana nella lingua attiva
+ * partendo dall'etichetta italiana del foglio (es. "giovedì 17 dicembre" -> "Gio" / "Thu").
+ */
+export function localizeWeekdayShort(rawDay) {
+  const key = String(rawDay || '').toLowerCase().trim();
+  const map = WEEKDAY_SHORT_BY_LANG[currentLang] || WEEKDAY_SHORT_BY_LANG.it;
+  return map[key] || (rawDay ? rawDay.slice(0, 3) : '—');
+}
+
+/**
+ * Localizza un'etichetta data italiana del foglio (es. "giovedì 17 dicembre")
+ * nella lingua attiva ("Giovedì 17 dicembre" in IT, "Thursday 17 December" in EN).
+ */
+export function localizeDateLabel(label) {
+  const raw = String(label || '').trim();
+  if (!raw) return '';
+  if (currentLang === 'it') {
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+
+  const parts = raw.split(/\s+/);
+  if (parts.length >= 3) {
+    const dayEn = WEEKDAY_FULL_EN[parts[0].toLowerCase()] || parts[0];
+    const num = parts[1];
+    const monthEn = MONTH_FULL_EN[parts[2].toLowerCase()] || parts[2];
+    return `${dayEn} ${num} ${monthEn}`;
+  }
+  return raw;
+}

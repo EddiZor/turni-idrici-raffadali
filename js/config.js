@@ -38,6 +38,7 @@ export const CONFIG = {
     FAVORITES: 'tir_favorite_zones_v1',
     CACHE: 'tir_cached_schedule_v1',
     THEME: 'tir_theme_v1',
+    LANG: 'tir_lang_v1',
     IOS_BANNER_DISMISSED: 'tir_ios_banner_dismissed_v1',
     SYNCED_TAGS: 'tir_onesignal_synced_tags_v1',
     GEO_ENABLED: 'tir_geo_enabled_v1',
