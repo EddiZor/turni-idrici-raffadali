@@ -511,6 +511,201 @@ input {
 }
 
 /* ============================================================================
+ * CARD GEOLOCALIZZAZIONE OPZIONALE (DISATTIVATA DI DEFAULT)
+ * ========================================================================== */
+
+.geo-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.geo-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.geo-card__info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.geo-card__title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.geo-card__icon {
+  color: var(--accent);
+}
+
+.geo-card__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.geo-card__desc {
+  margin: 0.32rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.geo-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.geo-result {
+  margin-top: 0.8rem;
+  padding: 0.78rem 0.9rem;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  font-size: 0.83rem;
+  line-height: 1.42;
+}
+
+.geo-result--match {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.geo-result--warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
+.geo-result--info {
+  background: var(--bg-surface-elevated);
+  border-color: var(--border-strong);
+}
+
+.geo-result__title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.geo-result--warn .geo-result__title {
+  color: var(--warn-text);
+}
+
+.geo-result__text {
+  margin: 0.28rem 0 0;
+  color: var(--text-secondary);
+}
+
+.geo-result--warn .geo-result__text {
+  color: var(--warn-text);
+}
+
+.geo-result__actions {
+  margin-top: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+ * OVERLAY BLOCCO DOPPIA ESECUZIONE (SINGOLA ISTANZA)
+ * ========================================================================== */
+
+body.is-instance-blocked {
+  overflow: hidden;
+}
+
+.instance-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.instance-overlay__card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1.5rem 1.35rem;
+  text-align: center;
+  box-shadow: var(--shadow-toast);
+}
+
+.instance-overlay__icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.9rem;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.instance-overlay__icon .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.instance-overlay__title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.instance-overlay__desc {
+  margin: 0.55rem 0 0;
+  font-size: 0.87rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.instance-overlay__note {
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.instance-overlay__actions {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.instance-overlay__actions .btn {
+  width: 100%;
+}
+
+/* ============================================================================
  * SEZIONI, ONBOARDING & RICERCA
  * ========================================================================== */
 
@@ -1367,7 +1562,9 @@ input {
     width: 100%;
   }
 
-  .push-card__row .btn {
+  .push-card__row .btn,
+  .geo-card__actions,
+  .geo-card__actions .btn {
     width: 100%;
   }
 }

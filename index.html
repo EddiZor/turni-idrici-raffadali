@@ -148,6 +148,41 @@
         </div>
       </section>
 
+      <!-- Geolocalizzazione opzionale (disattivata di default) -->
+      <section class="geo-card" id="geo-card" aria-labelledby="geo-heading">
+        <div class="geo-card__row">
+          <div class="geo-card__info">
+            <div class="geo-card__title-line">
+              <svg class="icon geo-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                <circle cx="12" cy="11" r="2.2" />
+              </svg>
+              <h2 id="geo-heading" class="geo-card__title">Geolocalizzazione</h2>
+              <span id="geo-status-badge" class="status-pill status-pill--neutral">Disattivata</span>
+            </div>
+            <p id="geo-description" class="geo-card__desc">
+              Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.
+            </p>
+          </div>
+
+          <div class="geo-card__actions">
+            <button type="button" id="geo-detect-btn" class="btn btn--secondary btn--sm" hidden>
+              Rileva posizione
+            </button>
+            <button
+              type="button"
+              id="geo-toggle-btn"
+              class="btn btn--ghost btn--sm"
+              aria-pressed="false"
+            >
+              Attiva GPS
+            </button>
+          </div>
+        </div>
+
+        <div id="geo-result" class="geo-result" role="status" aria-live="polite" hidden></div>
+      </section>
+
       <!-- Sezione "Le tue zone" fissata in alto -->
       <section class="section" aria-labelledby="favorites-heading">
         <div class="section__header">
@@ -223,6 +258,40 @@
         <span class="footer-meta">PWA installabile • Funziona anche offline</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Overlay blocco doppia esecuzione sullo stesso dispositivo -->
+  <div
+    id="duplicate-instance-overlay"
+    class="instance-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="duplicate-overlay-title"
+    hidden
+  >
+    <div class="instance-overlay__card">
+      <div class="instance-overlay__icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="14" height="12" rx="2" />
+          <path d="M7 20h12a2 2 0 0 0 2-2V8" />
+        </svg>
+      </div>
+      <h2 id="duplicate-overlay-title" class="instance-overlay__title">
+        App già aperta su questo dispositivo
+      </h2>
+      <p id="duplicate-overlay-desc" class="instance-overlay__desc">
+        Turni Idrici Raffadali è già in esecuzione in un’altra scheda o finestra. Per evitare doppie esecuzioni, l’app resta attiva in una sola istanza alla volta.
+      </p>
+      <p id="duplicate-overlay-note" class="instance-overlay__note" hidden></p>
+      <div class="instance-overlay__actions">
+        <button type="button" id="duplicate-takeover-btn" class="btn btn--primary">
+          Usa questa finestra
+        </button>
+        <button type="button" id="duplicate-close-btn" class="btn btn--ghost">
+          Chiudi scheda
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Toast feedback azioni utente -->

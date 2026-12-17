@@ -17,6 +17,13 @@ import {
 } from './config.js';
 import { getMockScheduleData } from './mock-data.js';
 import { buildSearchIndex, searchZones } from './search.js';
+import { initSingleInstanceGuard } from './single-instance.js';
+import {
+  detectCurrentLocation,
+  isGeolocationSupported,
+  loadGeolocationEnabled,
+  saveGeolocationEnabled
+} from './geolocation.js';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -57,6 +64,8 @@ const WEEKDAY_SHORT_MAP = {
 };
 
 const appState = {
+  hasBooted: false,
+  instanceGuard: null,
   schedule: null,
   searchIndex: [],
   sourceMode: 'loading', // 'live' | 'demo' | 'offline-cache' | 'error'
@@ -65,18 +74,52 @@ const appState = {
   searchQuery: '',
   hideSuggestionsForQuery: '',
   deferredInstallPrompt: null,
-  isRefreshing: false
+  isRefreshing: false,
+  geo: {
+    supported: false,
+    enabled: false,
+    isLocating: false,
+    lastResult: null
+  }
 };
 
 const dom = {};
 let toastTimer = null;
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   cacheDomElements();
   initTheme();
+  bindDuplicateOverlayEvents();
+
+  appState.instanceGuard = await initSingleInstanceGuard({
+    storageKey: CONFIG.STORAGE_KEYS.SINGLE_INSTANCE,
+    onBlocked: (reason) => {
+      showDuplicateInstanceOverlay(reason);
+    },
+    onActivated: () => {
+      hideDuplicateInstanceOverlay();
+      bootActiveApp();
+    }
+  });
+
+  if (appState.instanceGuard.isActive) {
+    hideDuplicateInstanceOverlay();
+    bootActiveApp();
+  }
+});
+
+function bootActiveApp() {
+  if (appState.hasBooted) {
+    // Riattivazione dopo trasferimento: aggiorna dati se già inizializzata
+    loadScheduleData();
+    return;
+  }
+
+  appState.hasBooted = true;
   appState.favorites = loadFavorites();
 
   bindEvents();
+  initGeolocationUI();
   setupInstallGuidance();
   setupOfficialSheetLink();
 
@@ -86,13 +129,22 @@ document.addEventListener('DOMContentLoaded', () => {
     onStatusChange: renderPushControls,
     initialTagKeys: getFavoriteTagKeys()
   });
-});
+}
 
 /* ============================================================================
  * INIZIALIZZAZIONE DOM & EVENTI
  * ========================================================================== */
 
 function cacheDomElements() {
+  dom.appShell = document.querySelector('.app-shell');
+
+  dom.duplicateOverlay = document.getElementById('duplicate-instance-overlay');
+  dom.duplicateTitle = document.getElementById('duplicate-overlay-title');
+  dom.duplicateDesc = document.getElementById('duplicate-overlay-desc');
+  dom.duplicateNote = document.getElementById('duplicate-overlay-note');
+  dom.duplicateTakeoverBtn = document.getElementById('duplicate-takeover-btn');
+  dom.duplicateCloseBtn = document.getElementById('duplicate-close-btn');
+
   dom.themeToggleBtn = document.getElementById('theme-toggle-btn');
   dom.refreshBtn = document.getElementById('refresh-btn');
   dom.installBtn = document.getElementById('install-app-btn');
@@ -109,6 +161,13 @@ function cacheDomElements() {
   dom.pushToggleBtn = document.getElementById('push-toggle-btn');
   dom.pushDeniedGuide = document.getElementById('push-denied-guide');
 
+  dom.geoCard = document.getElementById('geo-card');
+  dom.geoStatusBadge = document.getElementById('geo-status-badge');
+  dom.geoDescription = document.getElementById('geo-description');
+  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
+  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
+  dom.geoResult = document.getElementById('geo-result');
+
   dom.favoritesCount = document.getElementById('favorites-count');
   dom.favoritesContainer = document.getElementById('favorites-container');
 
@@ -122,6 +181,78 @@ function cacheDomElements() {
   dom.lastUpdateLabel = document.getElementById('last-update-label');
   dom.officialSheetLink = document.getElementById('official-sheet-link');
   dom.toast = document.getElementById('toast');
+}
+
+function bindDuplicateOverlayEvents() {
+  if (dom.duplicateTakeoverBtn) {
+    dom.duplicateTakeoverBtn.addEventListener('click', async () => {
+      if (!appState.instanceGuard) return;
+      dom.duplicateTakeoverBtn.disabled = true;
+      dom.duplicateTakeoverBtn.textContent = 'Attivazione…';
+      const ok = await appState.instanceGuard.takeover();
+      dom.duplicateTakeoverBtn.disabled = false;
+      dom.duplicateTakeoverBtn.textContent = 'Usa questa finestra';
+      if (!ok && dom.duplicateNote) {
+        dom.duplicateNote.textContent =
+          'Chiudi l’altra scheda già aperta e poi premi di nuovo «Usa questa finestra».';
+        dom.duplicateNote.hidden = false;
+      }
+    });
+  }
+
+  if (dom.duplicateCloseBtn) {
+    dom.duplicateCloseBtn.addEventListener('click', () => {
+      window.close();
+      // I browser spesso impediscono window.close() sulle schede aperte manualmente
+      if (dom.duplicateNote) {
+        dom.duplicateNote.textContent =
+          'Se il browser non chiude automaticamente la scheda, chiudila manualmente e torna alla finestra già aperta.';
+        dom.duplicateNote.hidden = false;
+      }
+    });
+  }
+}
+
+function showDuplicateInstanceOverlay(reason) {
+  if (!dom.duplicateOverlay) return;
+
+  if (reason === 'taken_over') {
+    dom.duplicateTitle.textContent = 'Sessione trasferita in un’altra finestra';
+    dom.duplicateDesc.textContent =
+      'Hai scelto di usare Turni Idrici Raffadali in un’altra scheda o finestra su questo dispositivo. Questa istanza è stata messa in pausa.';
+    dom.duplicateTakeoverBtn.textContent = 'Riporta qui l’app';
+  } else {
+    dom.duplicateTitle.textContent = 'App già aperta su questo dispositivo';
+    dom.duplicateDesc.textContent =
+      'Turni Idrici Raffadali è già in esecuzione in un’altra scheda o finestra. Per evitare doppie esecuzioni, l’app resta attiva in una sola istanza alla volta.';
+    dom.duplicateTakeoverBtn.textContent = 'Usa questa finestra';
+  }
+
+  if (dom.duplicateNote) {
+    dom.duplicateNote.hidden = true;
+    dom.duplicateNote.textContent = '';
+  }
+
+  dom.duplicateOverlay.hidden = false;
+  document.body.classList.add('is-instance-blocked');
+  if (dom.appShell) {
+    dom.appShell.setAttribute('aria-hidden', 'true');
+    if ('inert' in dom.appShell) {
+      dom.appShell.inert = true;
+    }
+  }
+}
+
+function hideDuplicateInstanceOverlay() {
+  if (!dom.duplicateOverlay) return;
+  dom.duplicateOverlay.hidden = true;
+  document.body.classList.remove('is-instance-blocked');
+  if (dom.appShell) {
+    dom.appShell.removeAttribute('aria-hidden');
+    if ('inert' in dom.appShell) {
+      dom.appShell.inert = false;
+    }
+  }
 }
 
 function bindEvents() {
@@ -143,6 +274,14 @@ function bindEvents() {
   });
 
   dom.pushToggleBtn.addEventListener('click', handlePushToggle);
+
+  if (dom.geoToggleBtn) {
+    dom.geoToggleBtn.addEventListener('click', handleGeoToggle);
+  }
+
+  if (dom.geoDetectBtn) {
+    dom.geoDetectBtn.addEventListener('click', runGeolocationDetection);
+  }
 
   dom.searchInput.addEventListener('input', (event) => {
     appState.searchQuery = event.target.value;
@@ -183,6 +322,34 @@ function bindEvents() {
             void card.offsetWidth;
             card.classList.add('is-spotlight');
           }
+        }
+      }
+      return;
+    }
+
+    const geoApplyBtn = event.target.closest('[data-action="geo-apply-search"]');
+    if (geoApplyBtn) {
+      const queryText = geoApplyBtn.dataset.geoQuery || '';
+      const zoneId = geoApplyBtn.dataset.zoneId || '';
+      if (queryText) {
+        appState.searchQuery = queryText;
+        appState.hideSuggestionsForQuery = zoneId ? queryText : '';
+        dom.searchInput.value = queryText;
+        dom.searchClearBtn.hidden = false;
+        renderAllZones();
+
+        if (zoneId) {
+          const card = dom.zonesContainer.querySelector(
+            `.zone-card[data-zone-id="${CSS.escape(zoneId)}"]`
+          );
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.remove('is-spotlight');
+            void card.offsetWidth;
+            card.classList.add('is-spotlight');
+          }
+        } else {
+          dom.searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
       return;
@@ -501,6 +668,7 @@ async function toggleFavoriteZone(zoneId) {
   saveFavorites(appState.favorites);
   renderFavorites();
   renderAllZones();
+  renderGeolocationUI();
 
   await syncZoneTags(getFavoriteTagKeys());
 }
@@ -612,7 +780,257 @@ function renderAll() {
   renderLastUpdate();
   renderFavorites();
   renderAllZones();
+  renderGeolocationUI();
   renderPushControls(getPushState());
+}
+
+/* ============================================================================
+ * GEOLOCALIZZAZIONE OPZIONALE (DISATTIVATA DI DEFAULT)
+ * ========================================================================== */
+
+function initGeolocationUI() {
+  appState.geo.supported = isGeolocationSupported();
+  // Disattivata di default: anche se l'utente l'ha abilitata in precedenza,
+  // non rileva automaticamente all'avvio per evitare posizionamenti fuori area.
+  appState.geo.enabled = appState.geo.supported && loadGeolocationEnabled();
+  appState.geo.isLocating = false;
+  appState.geo.lastResult = null;
+  renderGeolocationUI();
+}
+
+async function handleGeoToggle() {
+  if (!appState.geo.supported) {
+    showToast('Geolocalizzazione non supportata su questo browser.');
+    return;
+  }
+
+  if (appState.geo.enabled) {
+    appState.geo.enabled = false;
+    appState.geo.isLocating = false;
+    appState.geo.lastResult = null;
+    saveGeolocationEnabled(false);
+    renderGeolocationUI();
+    showToast('Geolocalizzazione disattivata.');
+    return;
+  }
+
+  appState.geo.enabled = true;
+  saveGeolocationEnabled(true);
+  renderGeolocationUI();
+  await runGeolocationDetection();
+}
+
+async function runGeolocationDetection() {
+  if (!appState.geo.supported || !appState.geo.enabled || appState.geo.isLocating) {
+    return;
+  }
+
+  appState.geo.isLocating = true;
+  renderGeolocationUI();
+
+  const result = await detectCurrentLocation();
+
+  // Se l'utente ha disattivato il GPS mentre il rilevamento era in corso, ignora il risultato
+  if (!appState.geo.enabled) {
+    appState.geo.isLocating = false;
+    renderGeolocationUI();
+    return;
+  }
+
+  appState.geo.isLocating = false;
+
+  if (!result.ok && result.errorCode === 'denied') {
+    appState.geo.enabled = false;
+    saveGeolocationEnabled(false);
+  }
+
+  appState.geo.lastResult = result;
+  renderGeolocationUI();
+}
+
+function renderGeolocationUI() {
+  if (!dom.geoCard) {
+    return;
+  }
+
+  const { supported, enabled, isLocating, lastResult } = appState.geo;
+
+  if (!supported) {
+    dom.geoStatusBadge.textContent = 'Non supportata';
+    dom.geoStatusBadge.className = 'status-pill status-pill--neutral';
+    dom.geoDescription.textContent =
+      'Questo browser o dispositivo non supporta la geolocalizzazione. Usa la barra di ricerca per trovare la tua via.';
+    dom.geoToggleBtn.textContent = 'Non disponibile';
+    dom.geoToggleBtn.disabled = true;
+    dom.geoToggleBtn.setAttribute('aria-pressed', 'false');
+    dom.geoDetectBtn.hidden = true;
+    dom.geoResult.hidden = true;
+    return;
+  }
+
+  dom.geoToggleBtn.disabled = isLocating;
+  dom.geoToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+
+  if (isLocating) {
+    dom.geoStatusBadge.textContent = 'Rilevamento…';
+    dom.geoStatusBadge.className = 'status-pill status-pill--info';
+    dom.geoToggleBtn.textContent = 'Disattiva';
+    dom.geoDetectBtn.hidden = false;
+    dom.geoDetectBtn.disabled = true;
+    dom.geoDetectBtn.textContent = 'Attendi…';
+    dom.geoResult.className = 'geo-result geo-result--info';
+    dom.geoResult.innerHTML =
+      '<p class="geo-result__text">Rilevamento posizione GPS in corso (solo su tua richiesta)…</p>';
+    dom.geoResult.hidden = false;
+    return;
+  }
+
+  if (!enabled) {
+    const wasDenied = lastResult && !lastResult.ok && lastResult.errorCode === 'denied';
+    dom.geoStatusBadge.textContent = wasDenied ? 'Permesso negato' : 'Disattivata';
+    dom.geoStatusBadge.className = wasDenied
+      ? 'status-pill status-pill--warn'
+      : 'status-pill status-pill--neutral';
+    dom.geoDescription.textContent =
+      'Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.';
+    dom.geoToggleBtn.textContent = 'Attiva GPS';
+    dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
+    dom.geoDetectBtn.hidden = true;
+
+    if (wasDenied) {
+      dom.geoResult.className = 'geo-result geo-result--warn';
+      dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(lastResult.message)}</p>`;
+      dom.geoResult.hidden = false;
+    } else {
+      dom.geoResult.hidden = true;
+      dom.geoResult.innerHTML = '';
+    }
+    return;
+  }
+
+  // Geolocalizzazione attivata dall'utente
+  dom.geoToggleBtn.textContent = 'Disattiva';
+  dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
+  dom.geoDetectBtn.hidden = false;
+  dom.geoDetectBtn.disabled = false;
+  dom.geoDetectBtn.textContent = lastResult ? 'Aggiorna posizione' : 'Rileva posizione';
+  dom.geoDescription.textContent =
+    'Attiva su richiesta: tocca «Rileva posizione» solo quando sei nella via della fornitura a Raffadali.';
+
+  if (!lastResult) {
+    dom.geoStatusBadge.textContent = 'Attiva (pronta)';
+    dom.geoStatusBadge.className = 'status-pill status-pill--active';
+    dom.geoResult.hidden = true;
+    dom.geoResult.innerHTML = '';
+    return;
+  }
+
+  if (!lastResult.ok) {
+    dom.geoStatusBadge.textContent = 'Errore GPS';
+    dom.geoStatusBadge.className = 'status-pill status-pill--warn';
+    dom.geoResult.className = 'geo-result geo-result--warn';
+    dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(lastResult.message)}</p>`;
+    dom.geoResult.hidden = false;
+    return;
+  }
+
+  if (lastResult.outOfArea) {
+    const distLabel = lastResult.distanceKm.toFixed(1).replace('.', ',');
+    const placeDetail = lastResult.municipality
+      ? `Comune rilevato: ${lastResult.municipality} (~${distLabel} km da Raffadali)`
+      : `Distanza stimata: circa ${distLabel} km dal centro di Raffadali`;
+
+    dom.geoStatusBadge.textContent = 'Fuori area';
+    dom.geoStatusBadge.className = 'status-pill status-pill--warn';
+    dom.geoResult.className = 'geo-result geo-result--warn';
+    dom.geoResult.innerHTML = `
+      <p class="geo-result__title">Posizione fuori dal Comune di Raffadali</p>
+      <p class="geo-result__text">
+        ${escapeHtml(placeDetail)}. La ricerca e le tue zone non sono state modificate: usa la barra di ricerca qui sotto per trovare la via della tua fornitura.
+      </p>
+    `;
+    dom.geoResult.hidden = false;
+    return;
+  }
+
+  // Dentro Raffadali!
+  dom.geoStatusBadge.textContent = 'A Raffadali';
+  dom.geoStatusBadge.className = 'status-pill status-pill--active';
+
+  const accuracyLabel = lastResult.coords?.accuracy ? ` (±${lastResult.coords.accuracy} m)` : '';
+
+  if (lastResult.street && appState.searchIndex.length > 0) {
+    const searchOutcome = searchZones(appState.searchIndex, lastResult.street);
+    const bestMatch = searchOutcome.results[0] || null;
+
+    if (bestMatch) {
+      const zone = bestMatch.zone;
+      const isFav = appState.favorites.includes(zone.id);
+      const matchedStreetLabel = bestMatch.matchedStreets[0]?.label || lastResult.street;
+
+      dom.geoResult.className = 'geo-result geo-result--match';
+      dom.geoResult.innerHTML = `
+        <p class="geo-result__title">Posizione rilevata: ${escapeHtml(lastResult.street)}${escapeHtml(accuracyLabel)}</p>
+        <p class="geo-result__text">
+          Corrispondenza trovata: <strong>${escapeHtml(zone.name)}</strong> (${escapeHtml(matchedStreetLabel)}).
+        </p>
+        <div class="geo-result__actions">
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            data-action="geo-apply-search"
+            data-geo-query="${escapeHtml(matchedStreetLabel)}"
+            data-zone-id="${escapeHtml(zone.id)}"
+          >
+            Mostra ${escapeHtml(zone.name)}
+          </button>
+          <button
+            type="button"
+            class="fav-btn${isFav ? ' is-active' : ''}"
+            data-action="toggle-favorite"
+            data-zone-id="${escapeHtml(zone.id)}"
+            aria-pressed="${isFav ? 'true' : 'false'}"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            <span>${isFav ? 'Seguita' : `Segui ${escapeHtml(zone.name)}`}</span>
+          </button>
+        </div>
+      `;
+      dom.geoResult.hidden = false;
+      return;
+    }
+
+    // Via rilevata a Raffadali, ma nessuna corrispondenza diretta in tabella
+    dom.geoResult.className = 'geo-result geo-result--info';
+    dom.geoResult.innerHTML = `
+      <p class="geo-result__title">Posizione rilevata: ${escapeHtml(lastResult.street)}${escapeHtml(accuracyLabel)}</p>
+      <p class="geo-result__text">
+        Nessuna corrispondenza automatica diretta per questa via: prova a cercarla manualmente per vedere le vie vicine.
+      </p>
+      <div class="geo-result__actions">
+        <button
+          type="button"
+          class="btn btn--secondary btn--sm"
+          data-action="geo-apply-search"
+          data-geo-query="${escapeHtml(lastResult.street)}"
+        >
+          Cerca «${escapeHtml(lastResult.street)}»
+        </button>
+      </div>
+    `;
+    dom.geoResult.hidden = false;
+    return;
+  }
+
+  // Dentro Raffadali ma senza nome via (es. offline o mappa senza toponimo)
+  dom.geoResult.className = 'geo-result geo-result--info';
+  dom.geoResult.innerHTML = `
+    <p class="geo-result__title">Ti trovi nell’area di Raffadali${escapeHtml(accuracyLabel)}</p>
+    <p class="geo-result__text">
+      Non è stato possibile ricavare automaticamente il nome della via (connessione assente o via non mappata). Usa la barra di ricerca qui sotto.
+    </p>
+  `;
+  dom.geoResult.hidden = false;
 }
 
 function renderStatusBanner(mode, timestamp) {

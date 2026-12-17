@@ -26,13 +26,22 @@ export const CONFIG = {
   // Timeout richieste di rete (millisecondi)
   FETCH_TIMEOUT_MS: 12000,
 
+  // Area geografica di riferimento del Comune di Raffadali (usata solo se l'utente attiva il GPS)
+  RAFFADALI_GEO: {
+    LAT: 37.4044,
+    LON: 13.5326,
+    MAX_RADIUS_KM: 7
+  },
+
   // Chiavi localStorage
   STORAGE_KEYS: {
     FAVORITES: 'tir_favorite_zones_v1',
     CACHE: 'tir_cached_schedule_v1',
     THEME: 'tir_theme_v1',
     IOS_BANNER_DISMISSED: 'tir_ios_banner_dismissed_v1',
-    SYNCED_TAGS: 'tir_onesignal_synced_tags_v1'
+    SYNCED_TAGS: 'tir_onesignal_synced_tags_v1',
+    GEO_ENABLED: 'tir_geo_enabled_v1',
+    SINGLE_INSTANCE: 'tir_active_instance_v1'
   }
 };
 

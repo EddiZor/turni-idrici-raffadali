@@ -633,11 +633,24 @@ function scoreStreetEntry(entry, parsedQuery) {
   // Calcola il punteggio aggregato dai termini
   if (matchedCount > 0) {
     const coverage = matchedCount / queryTerms.length;
-    // Richiede tutti i termini se la query ha 1-2 parole significative; >= 60% se 3+ parole
-    const enoughCoverage = queryTerms.length <= 2 ? matchedCount === queryTerms.length : coverage >= 0.6;
+    // Verifica anche il caso inverso: la query ha nome+cognome (es. "Via Vladimir Lenin" da GPS o utente)
+    // mentre il foglio ha solo il cognome ("Via Lenin"): tutti i token principali della via risultano coperti.
+    const entryCoreFullyCovered =
+      entry.coreTokens.length > 0 &&
+      entry.coreTokens.every((t) => matchedTerms.has(t)) &&
+      entry.coreTokens.some((t) => t.length >= 4);
+
+    // Richiede tutti i termini se la query ha 1-2 parole significative; >= 60% se 3+ parole;
+    // oppure copertura completa di tutti i token significativi della via (es. "Via Giuseppe Garibaldi" -> "Via Garibaldi")
+    const enoughCoverage =
+      (queryTerms.length <= 2 ? matchedCount === queryTerms.length : coverage >= 0.6) ||
+      entryCoreFullyCovered;
 
     if (enoughCoverage) {
-      let avgScore = totalScore / queryTerms.length;
+      let avgScore =
+        matchedCount < queryTerms.length && entryCoreFullyCovered
+          ? Math.min(92, Math.round(totalScore / matchedCount) - 6)
+          : totalScore / queryTerms.length;
 
       // Piccolo bonus se anche il prefisso stradale digitato dall'utente coincide (es. "corso umberto" > "via umberto")
       if (hasPrefixInfo) {
@@ -653,7 +666,13 @@ function scoreStreetEntry(entry, parsedQuery) {
       const rounded = Math.round(avgScore);
       if (rounded > bestScore) {
         bestScore = rounded;
-        matchKind = hasFuzzy ? 'fuzzy' : hasNonExact ? 'prefix' : 'exact';
+        matchKind = hasFuzzy
+          ? 'fuzzy'
+          : matchedCount < queryTerms.length
+            ? 'substring'
+            : hasNonExact
+              ? 'prefix'
+              : 'exact';
       }
     }
   }
