@@ -12,6 +12,7 @@
 const CONFIG = {
   SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',
   SHEET_NAME: 'SETTIMANALE',
+  SHEET_GID: 1917733131,
   ONESIGNAL_APP_ID: 'INSERISCI_QUI_ONESIGNAL_APP_ID',
   ONESIGNAL_REST_API_KEY: 'INSERISCI_QUI_ONESIGNAL_REST_API_KEY',
   PWA_URL: 'https://eddizor.github.io/turni-idrici-raffadali/',
@@ -70,10 +71,21 @@ function estraiDatiSettimanale() {
   }
 
   const spreadsheet = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  const sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+  let sheet = spreadsheet.getSheetByName(CONFIG.SHEET_NAME);
+
+  // Fallback automatico per GID (1917733131) nel caso la scheda venga rinominata
+  if (!sheet && CONFIG.SHEET_GID) {
+    const allSheets = spreadsheet.getSheets();
+    for (let s = 0; s < allSheets.length; s++) {
+      if (allSheets[s].getSheetId() === Number(CONFIG.SHEET_GID)) {
+        sheet = allSheets[s];
+        break;
+      }
+    }
+  }
 
   if (!sheet) {
-    throw new Error('Scheda "' + CONFIG.SHEET_NAME + '" non trovata nel foglio Google.');
+    throw new Error('Scheda "' + CONFIG.SHEET_NAME + '" (gid ' + CONFIG.SHEET_GID + ') non trovata nel foglio Google.');
   }
 
   const values = sheet.getDataRange().getDisplayValues();
@@ -271,8 +283,8 @@ function rilevaCambiamentiZona_(zona, statoPrecedente, statoAttuale) {
         });
       }
     } else if (curr.type === 'notice') {
-      // Caso 3: un turno già programmato viene sostituito da un avviso testuale (o l'avviso cambia)
-      if (prev && (prev.type !== 'notice' || prev.value !== curr.value)) {
+      // Caso 3: nuovo avviso/rinvio oppure aggiornamento del testo dell'avviso
+      if (!prev || prev.type !== 'notice' || prev.value !== curr.value) {
         eventi.push({
           kind: 'notice_update',
           date: dateLabel,

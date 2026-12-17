@@ -221,10 +221,14 @@ export async function initPushAndServiceWorker({
     await new Promise((resolve) => {
       window.OneSignalDeferred.push(async (OneSignal) => {
         try {
+          const basePath = new URL('./', window.location.href).pathname;
+          const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
+          const swPath = `${normalizedBase.replace(/^\//, '')}OneSignalSDKWorker.js`;
+
           await OneSignal.init({
             appId: CONFIG.ONESIGNAL_APP_ID,
-            serviceWorkerPath: './OneSignalSDKWorker.js',
-            serviceWorkerParam: { scope: './' },
+            serviceWorkerPath: swPath,
+            serviceWorkerParam: { scope: normalizedBase },
             allowLocalhostAsSecureOrigin: true,
             notifyButton: { enable: false }
           });
