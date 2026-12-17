@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=8';
+} from './config.js?v=9';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=8';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=8';
-import { getMockScheduleData } from './mock-data.js?v=8';
-import { buildSearchIndex, searchZones } from './search.js?v=8';
-import { initSingleInstanceGuard } from './single-instance.js?v=8';
+} from './i18n.js?v=9';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=9';
+import { getMockScheduleData } from './mock-data.js?v=9';
+import { buildSearchIndex, searchZones } from './search.js?v=9';
+import { initSingleInstanceGuard } from './single-instance.js?v=9';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=8';
+} from './geolocation.js?v=9';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=8';
+} from './push.js?v=9';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
