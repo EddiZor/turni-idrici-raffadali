@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=11';
+import { CONFIG } from './config.js?v=12';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -241,6 +241,24 @@ const TRANSLATIONS = {
     shareLinkBtn: 'Condividi link',
     shareDownloadQrBtn: 'Scarica locandina QR',
     toastLinkCopied: 'Link dell’app copiato negli appunti!',
+
+    // Version & Updates
+    versionCardTitle: 'Versione dell’app',
+    versionUpToDate: 'Stai usando l’ultima versione disponibile ({version}).',
+    versionChecking: 'Controllo nuovi aggiornamenti in corso…',
+    versionUpdateAvailable: 'Nuova versione disponibile: {version}! Tocca «Aggiorna ora» per caricarla.',
+    versionUpdateOffline: 'Impossibile verificare gli aggiornamenti senza connessione.',
+    versionCheckBtn: 'Controlla aggiornamenti',
+    versionCheckingBtn: 'Controllo…',
+    updateBannerTitle: 'Nuovo aggiornamento disponibile ({version})',
+    updateBannerTitleGeneric: 'Nuovo aggiornamento disponibile',
+    updateBannerDesc: 'Tocca «Aggiorna ora» per caricare subito l’ultima versione dell’app.',
+    updateApplyBtn: 'Aggiorna ora',
+    updateApplyingBtn: 'Aggiornamento…',
+    updateDismissAria: 'Chiudi avviso aggiornamento',
+    toastUpToDate: 'L’app è già aggiornata ({version}).',
+    toastUpdateFound: 'Trovato aggiornamento: {version}!',
+    toastUpdateCheckOffline: 'Sei offline: riprova quando torna la connessione.',
 
     // Footer & Toasts
     footerNote:
@@ -491,6 +509,24 @@ const TRANSLATIONS = {
     shareLinkBtn: 'Share link',
     shareDownloadQrBtn: 'Download QR poster',
     toastLinkCopied: 'App link copied to clipboard!',
+
+    // Version & Updates
+    versionCardTitle: 'App Version',
+    versionUpToDate: 'You are using the latest version ({version}).',
+    versionChecking: 'Checking for updates…',
+    versionUpdateAvailable: 'New version available: {version}! Tap “Update now” to load it.',
+    versionUpdateOffline: 'Cannot check for updates while offline.',
+    versionCheckBtn: 'Check for updates',
+    versionCheckingBtn: 'Checking…',
+    updateBannerTitle: 'New update available ({version})',
+    updateBannerTitleGeneric: 'New update available',
+    updateBannerDesc: 'Tap “Update now” to load the latest version of the app right away.',
+    updateApplyBtn: 'Update now',
+    updateApplyingBtn: 'Updating…',
+    updateDismissAria: 'Dismiss update notice',
+    toastUpToDate: 'App is already up to date ({version}).',
+    toastUpdateFound: 'Update found: {version}!',
+    toastUpdateCheckOffline: 'You are offline: try again when back online.',
 
     // Footer & Toasts
     footerNote:

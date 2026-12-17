@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v11';
+  const CACHE_NAME = 'turni-idrici-raffadali-v12';
 
   const PRECACHE_ASSETS = [
     './',
@@ -71,6 +71,11 @@
 
     const requestUrl = new URL(request.url);
     if (requestUrl.origin !== self.location.origin) {
+      return;
+    }
+
+    // Non mettere mai in cache version.json: il controllo aggiornamenti deve leggere sempre la rete
+    if (requestUrl.pathname.endsWith('/version.json')) {
       return;
     }
 

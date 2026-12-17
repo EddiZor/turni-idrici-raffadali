@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=11" />
+  <link rel="stylesheet" href="./css/style.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -135,6 +135,37 @@
     </header>
 
     <main class="app-main">
+      <!-- Banner notifica nuova versione disponibile -->
+      <aside
+        id="update-banner"
+        class="update-banner"
+        role="status"
+        aria-live="polite"
+        hidden
+      >
+        <div class="update-banner__body">
+          <strong id="update-banner-title" class="update-banner__title">
+            Nuovo aggiornamento disponibile
+          </strong>
+          <p id="update-banner-desc" class="update-banner__desc">
+            È disponibile una versione più recente dell’app.
+          </p>
+        </div>
+        <div class="update-banner__actions">
+          <button type="button" id="update-apply-btn" class="btn btn--primary btn--sm" data-action="apply-app-update">
+            Aggiorna ora
+          </button>
+          <button
+            type="button"
+            id="update-dismiss-btn"
+            class="ios-banner__close"
+            aria-label="Chiudi avviso aggiornamento"
+          >
+            ×
+          </button>
+        </div>
+      </aside>
+
       <!-- Banner discreto Modalità Demo / Offline / Errore -->
       <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
         <span class="status-banner__dot" aria-hidden="true"></span>
@@ -249,6 +280,7 @@
           Apri foglio Google ufficiale ↗
         </a>
         <span class="footer-meta" id="footer-meta">PWA installabile • Funziona anche offline</span>
+        <span class="footer-version" id="footer-version">V1.0.0 beta</span>
       </div>
     </footer>
   </div>
@@ -449,6 +481,43 @@
             </div>
           </div>
         </section>
+
+        <!-- Versione app e controllo aggiornamenti -->
+        <section class="sheet-card" id="app-version-card" aria-labelledby="app-version-heading">
+          <div class="sheet-card__row">
+            <div class="sheet-card__info">
+              <div class="push-card__title-line">
+                <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v4m0 4h.01" />
+                </svg>
+                <h3 id="app-version-heading" class="push-card__title">Versione dell’app</h3>
+                <span id="app-version-badge" class="status-pill status-pill--info">V1.0.0 beta</span>
+              </div>
+              <p id="app-version-desc" class="push-card__desc">
+                Stai usando l’ultima versione disponibile.
+              </p>
+            </div>
+            <div class="geo-card__actions">
+              <button
+                type="button"
+                id="settings-update-apply-btn"
+                class="btn btn--primary btn--sm"
+                data-action="apply-app-update"
+                hidden
+              >
+                Aggiorna ora
+              </button>
+              <button
+                type="button"
+                id="check-updates-btn"
+                class="btn btn--ghost btn--sm"
+              >
+                Controlla aggiornamenti
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -490,6 +559,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=11"></script>
+  <script type="module" src="./js/app.js?v=12"></script>
 </body>
 </html>

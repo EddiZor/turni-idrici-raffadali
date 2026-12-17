@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=11';
+} from './config.js?v=12';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=11';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=11';
-import { getMockScheduleData } from './mock-data.js?v=11';
-import { buildSearchIndex, searchZones } from './search.js?v=11';
-import { initSingleInstanceGuard } from './single-instance.js?v=11';
+} from './i18n.js?v=12';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=12';
+import { getMockScheduleData } from './mock-data.js?v=12';
+import { buildSearchIndex, searchZones } from './search.js?v=12';
+import { initSingleInstanceGuard } from './single-instance.js?v=12';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=11';
+} from './geolocation.js?v=12';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=11';
+} from './push.js?v=12';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -80,6 +80,13 @@ const appState = {
     enabled: false,
     isLocating: false,
     lastResult: null
+  },
+  update: {
+    status: 'idle', // 'idle' | 'checking' | 'up_to_date' | 'available' | 'offline'
+    latestVersion: null,
+    latestNotes: null,
+    bannerDismissed: false,
+    lastCheckedAt: 0
   }
 };
 
@@ -149,6 +156,12 @@ function bootActiveApp() {
     onStatusChange: renderPushControls,
     initialTagKeys: getFavoriteTagKeys()
   });
+
+  // Controllo aggiornamenti app in background (non blocca l'avvio)
+  initServiceWorkerUpdateWatch();
+  setTimeout(() => {
+    checkForAppUpdate({ manual: false });
+  }, 2200);
 }
 
 /* ============================================================================
@@ -173,6 +186,12 @@ function cacheDomElements() {
   dom.statusBannerHelpBtn = document.getElementById('status-banner-help-btn');
   dom.sheetRecoveryPanel = document.getElementById('sheet-recovery-panel');
 
+  dom.updateBanner = document.getElementById('update-banner');
+  dom.updateBannerTitle = document.getElementById('update-banner-title');
+  dom.updateBannerDesc = document.getElementById('update-banner-desc');
+  dom.updateApplyBtn = document.getElementById('update-apply-btn');
+  dom.updateDismissBtn = document.getElementById('update-dismiss-btn');
+
   dom.iosBanner = document.getElementById('ios-install-banner');
   dom.iosBannerTitle = document.getElementById('ios-banner-title');
   dom.iosBannerText = document.getElementById('ios-banner-text');
@@ -193,6 +212,7 @@ function cacheDomElements() {
   dom.footerNote = document.getElementById('footer-note');
   dom.officialSheetLink = document.getElementById('official-sheet-link');
   dom.footerMeta = document.getElementById('footer-meta');
+  dom.footerVersion = document.getElementById('footer-version');
 
   // Modale Impostazioni
   dom.settingsModal = document.getElementById('settings-modal');
@@ -236,6 +256,12 @@ function cacheDomElements() {
   dom.shareQrDesc = document.getElementById('share-qr-desc');
   dom.shareAppBtn = document.getElementById('share-app-btn');
   dom.downloadQrBtn = document.getElementById('download-qr-btn');
+
+  dom.appVersionHeading = document.getElementById('app-version-heading');
+  dom.appVersionBadge = document.getElementById('app-version-badge');
+  dom.appVersionDesc = document.getElementById('app-version-desc');
+  dom.settingsUpdateApplyBtn = document.getElementById('settings-update-apply-btn');
+  dom.checkUpdatesBtn = document.getElementById('check-updates-btn');
 
   // Overlay singola istanza
   dom.duplicateOverlay = document.getElementById('duplicate-instance-overlay');
@@ -333,6 +359,17 @@ function bindEvents() {
   }
   if (dom.shareAppBtn) {
     dom.shareAppBtn.addEventListener('click', handleShareApp);
+  }
+  if (dom.checkUpdatesBtn) {
+    dom.checkUpdatesBtn.addEventListener('click', () => {
+      checkForAppUpdate({ manual: true });
+    });
+  }
+  if (dom.updateDismissBtn) {
+    dom.updateDismissBtn.addEventListener('click', () => {
+      appState.update.bannerDismissed = true;
+      renderAppVersionUI();
+    });
   }
 
   dom.iosBannerClose.addEventListener('click', () => {
@@ -451,6 +488,18 @@ function bindEvents() {
     const retryBtn = event.target.closest('[data-action="retry-load"]');
     if (retryBtn) {
       loadScheduleData({ forceRefresh: true });
+      return;
+    }
+
+    const applyUpdateBtn = event.target.closest('[data-action="apply-app-update"]');
+    if (applyUpdateBtn) {
+      applyAppUpdate();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkForAppUpdate({ manual: false });
     }
   });
 
@@ -567,6 +616,7 @@ function applyStaticTranslations() {
   if (dom.footerNote) dom.footerNote.textContent = t('footerNote');
   if (dom.officialSheetLink) dom.officialSheetLink.textContent = t('footerOfficialLink');
   if (dom.footerMeta) dom.footerMeta.textContent = t('footerMeta');
+  if (dom.footerVersion) dom.footerVersion.textContent = CONFIG.APP_VERSION;
 
   // Impostazioni
   if (dom.settingsHeading) dom.settingsHeading.textContent = t('settingsHeading');
@@ -590,7 +640,11 @@ function applyStaticTranslations() {
   if (dom.shareQrDesc) dom.shareQrDesc.textContent = t('shareCardDesc');
   if (dom.shareAppBtn) dom.shareAppBtn.textContent = t('shareLinkBtn');
   if (dom.downloadQrBtn) dom.downloadQrBtn.textContent = t('shareDownloadQrBtn');
+  if (dom.appVersionHeading) dom.appVersionHeading.textContent = t('versionCardTitle');
+  if (dom.appVersionBadge) dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
+  if (dom.updateDismissBtn) dom.updateDismissBtn.setAttribute('aria-label', t('updateDismissAria'));
   renderInstallStatusUI();
+  renderAppVersionUI();
 }
 
 function openSettingsModal() {
@@ -600,6 +654,7 @@ function openSettingsModal() {
   renderGeolocationUI();
   renderInstallStatusUI();
   renderSheetStatusCard();
+  renderAppVersionUI();
   dom.settingsModal.hidden = false;
   document.body.classList.add('is-modal-open');
   if (dom.settingsCloseBtn) {
@@ -778,6 +833,223 @@ async function handleShareApp() {
   }
 
   window.prompt(t('shareLinkBtn'), shareUrl);
+}
+
+/* ============================================================================
+ * VERSIONE APP & NOTIFICA AGGIORNAMENTI AUTOMATICI
+ * ========================================================================== */
+
+const UPDATE_CHECK_THROTTLE_MS = 15 * 60 * 1000;
+
+function initServiceWorkerUpdateWatch() {
+  if (!('serviceWorker' in navigator)) return;
+
+  navigator.serviceWorker
+    .getRegistration('./')
+    .then((reg) => {
+      if (!reg) return;
+
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        appState.update.status = 'available';
+        appState.update.bannerDismissed = false;
+        renderAppVersionUI();
+        checkForAppUpdate({ manual: false, ignoreThrottle: true });
+      }
+
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            appState.update.status = 'available';
+            appState.update.bannerDismissed = false;
+            renderAppVersionUI();
+            checkForAppUpdate({ manual: false, ignoreThrottle: true });
+          }
+        });
+      });
+    })
+    .catch(() => {
+      // Non bloccante
+    });
+}
+
+async function checkForAppUpdate({ manual = false, ignoreThrottle = false } = {}) {
+  const now = Date.now();
+  if (
+    !manual &&
+    !ignoreThrottle &&
+    appState.update.lastCheckedAt > 0 &&
+    now - appState.update.lastCheckedAt < UPDATE_CHECK_THROTTLE_MS
+  ) {
+    return;
+  }
+
+  if (appState.update.status === 'checking') {
+    return;
+  }
+
+  const prevStatus = appState.update.status;
+  appState.update.status = 'checking';
+  renderAppVersionUI();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const response = await fetch(`./version.json?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const remote = await response.json();
+    appState.update.lastCheckedAt = Date.now();
+
+    const remoteBuild = Number(remote?.build || 0);
+    const remoteVersion = String(remote?.version || '').trim();
+    const hasNewerBuild = remoteBuild > CONFIG.APP_BUILD;
+    const hasDifferentVersion =
+      remoteVersion !== '' && remoteVersion !== CONFIG.APP_VERSION && remoteBuild >= CONFIG.APP_BUILD;
+
+    if (hasNewerBuild || hasDifferentVersion || prevStatus === 'available') {
+      appState.update.status = 'available';
+      appState.update.latestVersion = remoteVersion || appState.update.latestVersion;
+      appState.update.latestNotes = remote?.notes || null;
+      appState.update.bannerDismissed = false;
+      renderAppVersionUI();
+      if (manual) {
+        showToast(
+          t('toastUpdateFound', {
+            version: appState.update.latestVersion || CONFIG.APP_VERSION
+          })
+        );
+      }
+      return;
+    }
+
+    appState.update.status = 'up_to_date';
+    renderAppVersionUI();
+
+    if (manual) {
+      // Forza anche il controllo del Service Worker in background
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+          .getRegistration('./')
+          .then((reg) => reg && reg.update())
+          .catch(() => {});
+      }
+      showToast(t('toastUpToDate', { version: CONFIG.APP_VERSION }));
+    }
+  } catch {
+    appState.update.status = prevStatus === 'available' ? 'available' : 'offline';
+    renderAppVersionUI();
+    if (manual) {
+      showToast(t('toastUpdateCheckOffline'));
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function applyAppUpdate() {
+  if (dom.updateApplyBtn) {
+    dom.updateApplyBtn.disabled = true;
+    dom.updateApplyBtn.textContent = t('updateApplyingBtn');
+  }
+  if (dom.settingsUpdateApplyBtn) {
+    dom.settingsUpdateApplyBtn.disabled = true;
+    dom.settingsUpdateApplyBtn.textContent = t('updateApplyingBtn');
+  }
+
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith('turni-idrici-raffadali-'))
+          .map((k) => caches.delete(k))
+      );
+    }
+
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg) {
+        if (reg.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+        await reg.update().catch(() => {});
+      }
+    }
+  } catch {
+    // Procede comunque con il ricaricamento
+  }
+
+  window.location.reload();
+}
+
+function renderAppVersionUI() {
+  const { status, latestVersion, latestNotes, bannerDismissed } = appState.update;
+  const lang = getLang();
+
+  // Banner principale in cima alla pagina
+  if (dom.updateBanner) {
+    const showBanner = status === 'available' && !bannerDismissed;
+    dom.updateBanner.hidden = !showBanner;
+
+    if (showBanner) {
+      dom.updateBannerTitle.textContent = latestVersion
+        ? t('updateBannerTitle', { version: latestVersion })
+        : t('updateBannerTitleGeneric');
+      const customNote = latestNotes && latestNotes[lang] ? latestNotes[lang] : null;
+      dom.updateBannerDesc.textContent = customNote || t('updateBannerDesc');
+      if (dom.updateApplyBtn) {
+        dom.updateApplyBtn.disabled = false;
+        dom.updateApplyBtn.textContent = t('updateApplyBtn');
+      }
+    }
+  }
+
+  // Card versione nelle Impostazioni
+  if (!dom.appVersionDesc || !dom.checkUpdatesBtn) return;
+
+  if (dom.appVersionBadge) {
+    dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
+  }
+
+  if (status === 'checking') {
+    dom.appVersionDesc.textContent = t('versionChecking');
+    dom.checkUpdatesBtn.disabled = true;
+    dom.checkUpdatesBtn.textContent = t('versionCheckingBtn');
+    if (dom.settingsUpdateApplyBtn) dom.settingsUpdateApplyBtn.hidden = true;
+  } else if (status === 'available') {
+    dom.appVersionDesc.textContent = t('versionUpdateAvailable', {
+      version: latestVersion || 'nuova'
+    });
+    dom.checkUpdatesBtn.disabled = false;
+    dom.checkUpdatesBtn.textContent = t('versionCheckBtn');
+    if (dom.settingsUpdateApplyBtn) {
+      dom.settingsUpdateApplyBtn.hidden = false;
+      dom.settingsUpdateApplyBtn.disabled = false;
+      dom.settingsUpdateApplyBtn.textContent = t('updateApplyBtn');
+    }
+  } else if (status === 'offline') {
+    dom.appVersionDesc.textContent = t('versionUpdateOffline');
+    dom.checkUpdatesBtn.disabled = false;
+    dom.checkUpdatesBtn.textContent = t('versionCheckBtn');
+    if (dom.settingsUpdateApplyBtn) dom.settingsUpdateApplyBtn.hidden = true;
+  } else {
+    dom.appVersionDesc.textContent = t('versionUpToDate', {
+      version: CONFIG.APP_VERSION
+    });
+    dom.checkUpdatesBtn.disabled = false;
+    dom.checkUpdatesBtn.textContent = t('versionCheckBtn');
+    if (dom.settingsUpdateApplyBtn) dom.settingsUpdateApplyBtn.hidden = true;
+  }
 }
 
 /* ============================================================================

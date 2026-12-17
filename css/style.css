@@ -517,6 +517,45 @@ input {
   background: var(--warn);
 }
 
+/* Banner notifica aggiornamento disponibile */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.82rem 0.95rem;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  box-shadow: var(--shadow-card);
+}
+
+.update-banner__body {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.update-banner__title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.update-banner__desc {
+  margin: 0.18rem 0 0;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+}
+
+.update-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
 /* Banner guida iOS */
 .ios-banner {
   display: flex;
@@ -1929,6 +1968,19 @@ body.is-modal-open {
 
 .footer-link:hover {
   text-decoration: underline;
+}
+
+.footer-version {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .toast {
