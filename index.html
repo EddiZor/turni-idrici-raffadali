@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=7" />
+  <link rel="stylesheet" href="./css/style.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -288,16 +288,16 @@
                 <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
                 </svg>
-                <h3 id="push-heading" class="push-card__title">Notifiche Push</h3>
+                <h3 id="push-heading" class="push-card__title">Avvisi turni</h3>
                 <span id="push-status-badge" class="status-pill status-pill--neutral">Verifica…</span>
               </div>
               <p id="push-description" class="push-card__desc">
-                Ricevi un avviso sul telefono appena viene pubblicato un nuovo orario per le tue zone.
+                Ricevi un avviso su questo dispositivo appena viene pubblicato o spostato un turno per le tue zone.
               </p>
             </div>
 
-            <button type="button" id="push-toggle-btn" class="btn btn--primary">
-              Attiva notifiche
+            <button type="button" id="push-toggle-btn" class="btn btn--primary btn--sm" hidden>
+              Attiva avvisi
             </button>
           </div>
 
@@ -433,6 +433,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=7"></script>
+  <script type="module" src="./js/app.js?v=8"></script>
 </body>
 </html>

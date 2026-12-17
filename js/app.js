@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=7';
+} from './config.js?v=8';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=7';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=7';
-import { getMockScheduleData } from './mock-data.js?v=7';
-import { buildSearchIndex, searchZones } from './search.js?v=7';
-import { initSingleInstanceGuard } from './single-instance.js?v=7';
+} from './i18n.js?v=8';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=8';
+import { getMockScheduleData } from './mock-data.js?v=8';
+import { buildSearchIndex, searchZones } from './search.js?v=8';
+import { initSingleInstanceGuard } from './single-instance.js?v=8';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=7';
+} from './geolocation.js?v=8';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=7';
+} from './push.js?v=8';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -989,8 +989,9 @@ function renderPushControls(state) {
               word: count === 1 ? t('pushZoneWordOne') : t('pushZoneWordMany')
             })
           : t('pushDescActiveNoFavs');
+      dom.pushToggleBtn.hidden = false;
       dom.pushToggleBtn.textContent = t('pushBtnDisable');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
+      dom.pushToggleBtn.className = 'btn btn--ghost btn--sm';
       dom.pushToggleBtn.disabled = false;
       break;
     }
@@ -999,8 +1000,9 @@ function renderPushControls(state) {
       dom.pushStatusBadge.textContent = t('pushStatusInactive');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
       dom.pushDescription.textContent = t('pushDescInactive');
+      dom.pushToggleBtn.hidden = false;
       dom.pushToggleBtn.textContent = t('pushBtnEnable');
-      dom.pushToggleBtn.className = 'btn btn--primary';
+      dom.pushToggleBtn.className = 'btn btn--primary btn--sm';
       dom.pushToggleBtn.disabled = false;
       break;
 
@@ -1008,8 +1010,9 @@ function renderPushControls(state) {
       dom.pushStatusBadge.textContent = t('pushStatusDenied');
       dom.pushStatusBadge.className = 'status-pill status-pill--warn';
       dom.pushDescription.textContent = t('pushDescDenied');
+      dom.pushToggleBtn.hidden = false;
       dom.pushToggleBtn.textContent = t('pushBtnDeniedHelp');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
+      dom.pushToggleBtn.className = 'btn btn--ghost btn--sm';
       dom.pushToggleBtn.disabled = false;
       break;
 
@@ -1017,37 +1020,32 @@ function renderPushControls(state) {
       dom.pushStatusBadge.textContent = t('pushStatusIos');
       dom.pushStatusBadge.className = 'status-pill status-pill--info';
       dom.pushDescription.textContent = t('pushDescIos');
+      dom.pushToggleBtn.hidden = false;
       dom.pushToggleBtn.textContent = t('pushBtnIosHelp');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
+      dom.pushToggleBtn.className = 'btn btn--ghost btn--sm';
       dom.pushToggleBtn.disabled = false;
       dom.iosBanner.hidden = false;
       break;
 
     case 'unconfigured':
       dom.pushStatusBadge.textContent = t('pushStatusUnconfigured');
-      dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
+      dom.pushStatusBadge.className = 'status-pill status-pill--info';
       dom.pushDescription.textContent = t('pushDescUnconfigured');
-      dom.pushToggleBtn.textContent = t('pushBtnUnconfigured');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
-      dom.pushToggleBtn.disabled = true;
+      dom.pushToggleBtn.hidden = true;
       break;
 
     case 'unsupported':
       dom.pushStatusBadge.textContent = t('pushStatusUnsupported');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
       dom.pushDescription.textContent = t('pushDescUnsupported');
-      dom.pushToggleBtn.textContent = t('pushBtnUnsupported');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
-      dom.pushToggleBtn.disabled = true;
+      dom.pushToggleBtn.hidden = true;
       break;
 
     default:
       dom.pushStatusBadge.textContent = t('pushStatusChecking');
       dom.pushStatusBadge.className = 'status-pill status-pill--neutral';
       dom.pushDescription.textContent = t('pushDescChecking');
-      dom.pushToggleBtn.textContent = t('pushBtnWait');
-      dom.pushToggleBtn.className = 'btn btn--ghost';
-      dom.pushToggleBtn.disabled = true;
+      dom.pushToggleBtn.hidden = true;
       break;
   }
 }

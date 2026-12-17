@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=7';
+import { CONFIG } from './config.js?v=8';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -104,39 +104,39 @@ const TRANSLATIONS = {
     settingsCloseBtn: 'Chiudi',
     settingsCloseAria: 'Chiudi impostazioni',
 
-    // Push
-    pushTitle: 'Notifiche Push',
+    // Push / Avvisi turni
+    pushTitle: 'Avvisi turni',
     pushStatusChecking: 'Verifica…',
-    pushStatusActive: 'Attive',
-    pushStatusInactive: 'Disattivate',
-    pushStatusDenied: 'Permesso negato',
-    pushStatusIos: 'Installa su Home',
-    pushStatusUnconfigured: 'Non configurate',
-    pushStatusUnsupported: 'Non supportate',
+    pushStatusActive: 'Attivi',
+    pushStatusInactive: 'Spenti',
+    pushStatusDenied: 'Bloccati',
+    pushStatusIos: 'Aggiungi a Home',
+    pushStatusUnconfigured: 'In preparazione',
+    pushStatusUnsupported: 'Non disponibili',
     pushDescActiveWithFavs:
-      'Riceverai un avviso automatico per {count} {word}.',
-    pushZoneWordOne: 'zona selezionata',
-    pushZoneWordMany: 'zone selezionate',
+      'Riceverai un avviso su questo dispositivo appena cambia un turno per {count} {word}.',
+    pushZoneWordOne: 'la zona seguita',
+    pushZoneWordMany: 'le zone seguite',
     pushDescActiveNoFavs:
-      'Notifiche attive: seleziona almeno una zona preferita per ricevere gli avvisi mirati.',
+      'Avvisi attivi: segui almeno una zona per ricevere gli avvisi mirati per casa tua.',
     pushDescInactive:
-      'Attiva le notifiche per ricevere un avviso appena viene pubblicato o modificato un turno.',
-    pushDescDenied: 'Il browser ha bloccato le notifiche per questo sito.',
+      'Attiva gli avvisi per ricevere un messaggio su questo dispositivo appena viene pubblicato o spostato un turno.',
+    pushDescDenied: 'Il browser sta bloccando gli avvisi per questa app.',
     pushDescIos:
-      'Su iOS 16.4+ le notifiche push si attivano aprendo l’app dalla schermata Home.',
+      'Su iPhone e iPad gli avvisi funzionano dopo aver aggiunto l’app alla schermata Home.',
     pushDescUnconfigured:
-      'Inserisci ONESIGNAL_APP_ID in js/config.js per abilitare le notifiche push automatiche.',
+      'Gli avvisi automatici quando cambia un orario non sono ancora attivi. Nel frattempo puoi consultare sempre qui i turni aggiornati in tempo reale.',
     pushDescUnsupported:
-      'Questo browser non supporta le notifiche Web Push. Puoi comunque consultare i turni offline.',
-    pushDescChecking: 'Inizializzazione del servizio notifiche…',
-    pushBtnEnable: 'Attiva notifiche',
+      'Questo browser non supporta gli avvisi automatici, ma puoi comunque consultare i turni anche senza connessione.',
+    pushDescChecking: 'Controllo disponibilità degli avvisi…',
+    pushBtnEnable: 'Attiva avvisi',
     pushBtnDisable: 'Disattiva',
-    pushBtnDeniedHelp: 'Come riattivare',
-    pushBtnIosHelp: 'Vedi istruzioni',
-    pushBtnUnconfigured: 'Non configurate',
+    pushBtnDeniedHelp: 'Come sbloccarli',
+    pushBtnIosHelp: 'Vedi come fare',
+    pushBtnUnconfigured: 'In preparazione',
     pushBtnUnsupported: 'Non disponibili',
     pushBtnWait: 'Attendi…',
-    pushDeniedGuideTitle: 'Come riattivare le notifiche bloccate:',
+    pushDeniedGuideTitle: 'Come riattivare gli avvisi bloccati:',
     pushDeniedStep1: 'Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.',
     pushDeniedStep2Html: 'Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.',
     pushDeniedStep3: 'Ricarica la pagina e premi di nuovo il pulsante qui sopra.',
@@ -346,39 +346,39 @@ const TRANSLATIONS = {
     settingsCloseBtn: 'Close',
     settingsCloseAria: 'Close settings',
 
-    // Push
-    pushTitle: 'Push Notifications',
+    // Push / Schedule Alerts
+    pushTitle: 'Schedule Alerts',
     pushStatusChecking: 'Checking…',
-    pushStatusActive: 'Active',
+    pushStatusActive: 'On',
     pushStatusInactive: 'Off',
-    pushStatusDenied: 'Permission blocked',
-    pushStatusIos: 'Install to Home',
-    pushStatusUnconfigured: 'Not configured',
-    pushStatusUnsupported: 'Unsupported',
+    pushStatusDenied: 'Blocked',
+    pushStatusIos: 'Add to Home',
+    pushStatusUnconfigured: 'Coming soon',
+    pushStatusUnsupported: 'Unavailable',
     pushDescActiveWithFavs:
-      'You will receive automatic alerts for {count} {word}.',
-    pushZoneWordOne: 'selected zone',
-    pushZoneWordMany: 'selected zones',
+      'You will get an alert on this device whenever a delivery changes for {count} {word}.',
+    pushZoneWordOne: 'followed zone',
+    pushZoneWordMany: 'followed zones',
     pushDescActiveNoFavs:
-      'Notifications are active: follow at least one zone to receive targeted alerts.',
+      'Alerts are on: follow at least one zone to receive alerts for your area.',
     pushDescInactive:
-      'Enable notifications to get alerted whenever a schedule is published or updated.',
-    pushDescDenied: 'Your browser blocked notifications for this site.',
+      'Turn on alerts to get notified on this device whenever a schedule is published or changed.',
+    pushDescDenied: 'Your browser is currently blocking alerts for this app.',
     pushDescIos:
-      'On iOS 16.4+, push notifications work after opening the app from your Home Screen.',
+      'On iPhone and iPad, alerts work after adding the app to your Home Screen.',
     pushDescUnconfigured:
-      'Set ONESIGNAL_APP_ID in js/config.js to enable automatic push notifications.',
+      'Automatic alerts for schedule changes are not active yet. In the meantime, you can always check live schedules right here.',
     pushDescUnsupported:
-      'This browser does not support Web Push. You can still browse schedules offline.',
-    pushDescChecking: 'Initializing notification service…',
-    pushBtnEnable: 'Enable notifications',
-    pushBtnDisable: 'Disable',
+      'This browser does not support automatic alerts, but you can still check schedules even offline.',
+    pushDescChecking: 'Checking alert availability…',
+    pushBtnEnable: 'Turn on alerts',
+    pushBtnDisable: 'Turn off',
     pushBtnDeniedHelp: 'How to unblock',
-    pushBtnIosHelp: 'See instructions',
-    pushBtnUnconfigured: 'Not configured',
+    pushBtnIosHelp: 'See how',
+    pushBtnUnconfigured: 'Coming soon',
     pushBtnUnsupported: 'Unavailable',
     pushBtnWait: 'Please wait…',
-    pushDeniedGuideTitle: 'How to unblock notifications:',
+    pushDeniedGuideTitle: 'How to unblock alerts:',
     pushDeniedStep1: 'Tap the lock or settings icon next to the website address.',
     pushDeniedStep2Html: 'Open <em>Permissions → Notifications</em> and set it to <strong>Allow</strong>.',
     pushDeniedStep3: 'Reload the page and tap the button above again.',
