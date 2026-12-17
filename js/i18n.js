@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=5';
+import { CONFIG } from './config.js?v=6';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -178,6 +178,18 @@ const TRANSLATIONS = {
     geoInAreaNoStreetTitle: 'Ti trovi nell’area di Raffadali{accuracy}',
     geoInAreaNoStreetBody:
       'Non è stato possibile ricavare automaticamente il nome della via (connessione assente o via non mappata). Usa la barra di ricerca.',
+
+    // Install status card (Settings)
+    installCardTitle: 'Installazione App',
+    installBadgeInstalled: 'Installata',
+    installBadgeReady: 'Pronta da installare',
+    installBadgeBrowser: 'Da browser',
+    installDescInstalled:
+      'Stai già usando l’app in modalità autonoma (installata su questo dispositivo). Funziona anche offline.',
+    installDescReady:
+      'Puoi installare subito l’app su questo dispositivo per aprirla come applicazione autonoma senza barra del browser.',
+    installDescManual:
+      'Per installarla su PC o tablet Android apri il menu del browser (⋮) e scegli «Installa app» o «Aggiungi a schermata Home».',
 
     // Sheet Status & Recovery
     sheetStatusTitle: 'Collegamento Foglio Google',
@@ -408,6 +420,18 @@ const TRANSLATIONS = {
     geoInAreaNoStreetTitle: 'You are in the Raffadali area{accuracy}',
     geoInAreaNoStreetBody:
       'Could not resolve the exact street name (offline or unmapped street). Use the search bar instead.',
+
+    // Install status card (Settings)
+    installCardTitle: 'App Installation',
+    installBadgeInstalled: 'Installed',
+    installBadgeReady: 'Ready to install',
+    installBadgeBrowser: 'Browser mode',
+    installDescInstalled:
+      'You are already using the installed standalone app on this device. It also works offline.',
+    installDescReady:
+      'Install the app on this device to launch it in its own standalone window without browser bars.',
+    installDescManual:
+      'To install on PC or Android tablet, open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.',
 
     // Sheet Status & Recovery
     sheetStatusTitle: 'Google Sheet Connection',

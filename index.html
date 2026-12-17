@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=5" />
+  <link rel="stylesheet" href="./css/style.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -346,6 +346,27 @@
           <div id="geo-result" class="geo-result" role="status" aria-live="polite" hidden></div>
         </section>
 
+        <!-- Stato Installazione PWA (PC / Tablet Android / iOS) -->
+        <section class="sheet-card" id="install-status-card" aria-labelledby="install-status-heading">
+          <div class="sheet-card__row">
+            <div class="sheet-card__info">
+              <div class="push-card__title-line">
+                <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" />
+                </svg>
+                <h3 id="install-status-heading" class="push-card__title">Installazione App</h3>
+                <span id="install-status-badge" class="status-pill status-pill--neutral">Browser</span>
+              </div>
+              <p id="install-status-desc" class="push-card__desc">
+                Installa l’app sul dispositivo per aprirla a schermo intero senza barra del browser e consultare i turni anche offline.
+              </p>
+            </div>
+            <button type="button" id="settings-install-btn" class="btn btn--primary btn--sm" hidden>
+              Installa App
+            </button>
+          </div>
+        </section>
+
         <!-- Stato collegamento Foglio Google e diagnostica -->
         <section class="sheet-card" id="sheet-status-card" aria-labelledby="sheet-status-heading">
           <div class="sheet-card__row">
@@ -412,6 +433,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=5"></script>
+  <script type="module" src="./js/app.js?v=6"></script>
 </body>
 </html>

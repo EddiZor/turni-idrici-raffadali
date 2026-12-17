@@ -4,13 +4,14 @@
   "description": "Consulta i turni settimanali di erogazione idrica a Raffadali, trova subito la tua zona cercando la via e ricevi notifiche push automatiche.",
   "lang": "it-IT",
   "dir": "ltr",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "launch_handler": {
     "client_mode": ["focus-existing", "auto"]
   },
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#0b1117",
   "theme_color": "#0b1117",
   "categories": ["utilities", "lifestyle"],

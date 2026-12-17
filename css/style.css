@@ -134,7 +134,7 @@ input {
 }
 
 .app-header__inner {
-  max-width: 760px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 0.75rem 1rem;
   display: flex;
@@ -373,7 +373,7 @@ input {
 
 .app-main {
   width: 100%;
-  max-width: 760px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 1rem 1rem 2.25rem;
   flex: 1;
@@ -1803,7 +1803,7 @@ body.is-modal-open {
  * ========================================================================== */
 
 .app-footer {
-  max-width: 760px;
+  max-width: 860px;
   width: 100%;
   margin: 0 auto;
   padding: 1rem 1rem 1.8rem;
@@ -1863,6 +1863,20 @@ body.is-modal-open {
 /* ============================================================================
  * RESPONSIVE MOBILE PICCOLO
  * ========================================================================== */
+
+@media (max-width: 540px) {
+  .btn--install {
+    padding: 0.38rem 0.55rem;
+  }
+
+  .btn--install span {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 0.35rem;
+  }
+}
 
 @media (max-width: 480px) {
   .app-header__inner {

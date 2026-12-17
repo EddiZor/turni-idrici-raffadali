@@ -15,7 +15,7 @@ import {
   CONFIG,
   isAppsScriptConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=5';
+} from './config.js?v=6';
 import {
   getLang,
   loadSavedLang,
@@ -23,16 +23,16 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=5';
-import { getMockScheduleData } from './mock-data.js?v=5';
-import { buildSearchIndex, searchZones } from './search.js?v=5';
-import { initSingleInstanceGuard } from './single-instance.js?v=5';
+} from './i18n.js?v=6';
+import { getMockScheduleData } from './mock-data.js?v=6';
+import { buildSearchIndex, searchZones } from './search.js?v=6';
+import { initSingleInstanceGuard } from './single-instance.js?v=6';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=5';
+} from './geolocation.js?v=6';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -40,7 +40,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=5';
+} from './push.js?v=6';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -83,6 +83,24 @@ const appState = {
 
 const dom = {};
 let toastTimer = null;
+let resizeTimer = null;
+let lastViewportWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
+
+// Cattura subito beforeinstallprompt/appinstalled al caricamento del modulo
+// (prima del controllo asincrono di singola istanza) per non perdere mai il prompt su PC e tablet Android.
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    appState.deferredInstallPrompt = event;
+    renderInstallStatusUI();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    appState.deferredInstallPrompt = null;
+    renderInstallStatusUI();
+    showToast(t('toastInstalled'));
+  });
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   cacheDomElements();
@@ -199,6 +217,12 @@ function cacheDomElements() {
   dom.geoDetectBtn = document.getElementById('geo-detect-btn');
   dom.geoResult = document.getElementById('geo-result');
 
+  dom.installStatusCard = document.getElementById('install-status-card');
+  dom.installStatusHeading = document.getElementById('install-status-heading');
+  dom.installStatusBadge = document.getElementById('install-status-badge');
+  dom.installStatusDesc = document.getElementById('install-status-desc');
+  dom.settingsInstallBtn = document.getElementById('settings-install-btn');
+
   dom.sheetStatusCard = document.getElementById('sheet-status-card');
   dom.sheetStatusHeading = document.getElementById('sheet-status-heading');
   dom.sheetStatusBadge = document.getElementById('sheet-status-badge');
@@ -297,6 +321,9 @@ function bindEvents() {
 
   dom.settingsBtn.addEventListener('click', openSettingsModal);
   dom.installBtn.addEventListener('click', handleInstallClick);
+  if (dom.settingsInstallBtn) {
+    dom.settingsInstallBtn.addEventListener('click', handleInstallClick);
+  }
 
   dom.iosBannerClose.addEventListener('click', () => {
     dom.iosBanner.hidden = true;
@@ -428,6 +455,23 @@ function bindEvents() {
       renderSheetStatusCard();
     }
   });
+
+  // Riallinea la 3ª colonna (Oggi) su rotazione tablet o ridimensionamento finestra PC
+  const handleViewportChange = () => {
+    const currentWidth = window.innerWidth;
+    if (currentWidth === lastViewportWidth) return;
+    lastViewportWidth = currentWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      alignWeekStripsToToday(dom.favoritesContainer);
+      alignWeekStripsToToday(dom.zonesContainer);
+    }, 160);
+  };
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', () => {
+    lastViewportWidth = 0;
+    handleViewportChange();
+  });
 }
 
 function applySearchAndSpotlight(queryText, zoneId, hideSuggestions) {
@@ -528,8 +572,11 @@ function applyStaticTranslations() {
   if (dom.pushDeniedStep3) dom.pushDeniedStep3.textContent = t('pushDeniedStep3');
 
   if (dom.geoHeading) dom.geoHeading.textContent = t('geoTitle');
+  if (dom.installStatusHeading) dom.installStatusHeading.textContent = t('installCardTitle');
+  if (dom.settingsInstallBtn) dom.settingsInstallBtn.textContent = t('installApp');
   if (dom.sheetStatusHeading) dom.sheetStatusHeading.textContent = t('sheetStatusTitle');
   if (dom.sheetRetryBtn) dom.sheetRetryBtn.textContent = t('sheetRetryBtn');
+  renderInstallStatusUI();
 }
 
 function openSettingsModal() {
@@ -537,6 +584,7 @@ function openSettingsModal() {
   appState.settingsOpen = true;
   renderPushControls(getPushState());
   renderGeolocationUI();
+  renderInstallStatusUI();
   renderSheetStatusCard();
   dom.settingsModal.hidden = false;
   document.body.classList.add('is-modal-open');
@@ -610,18 +658,6 @@ function updateThemeButtonLabels() {
  * ========================================================================== */
 
 function setupInstallGuidance() {
-  window.addEventListener('beforeinstallprompt', (event) => {
-    event.preventDefault();
-    appState.deferredInstallPrompt = event;
-    dom.installBtn.hidden = false;
-  });
-
-  window.addEventListener('appinstalled', () => {
-    appState.deferredInstallPrompt = null;
-    dom.installBtn.hidden = true;
-    showToast(t('toastInstalled'));
-  });
-
   if (isIOSNonStandalone()) {
     let dismissed = false;
     try {
@@ -636,8 +672,40 @@ function setupInstallGuidance() {
   }
 
   if (isStandaloneMode()) {
-    dom.installBtn.hidden = true;
     dom.iosBanner.hidden = true;
+  }
+
+  renderInstallStatusUI();
+}
+
+function renderInstallStatusUI() {
+  const standalone = isStandaloneMode();
+  const canPrompt = Boolean(appState.deferredInstallPrompt) && !standalone;
+
+  if (dom.installBtn) {
+    dom.installBtn.hidden = !canPrompt;
+  }
+
+  if (!dom.installStatusCard) return;
+
+  if (standalone) {
+    dom.installStatusBadge.textContent = t('installBadgeInstalled');
+    dom.installStatusBadge.className = 'status-pill status-pill--active';
+    dom.installStatusDesc.textContent = t('installDescInstalled');
+    if (dom.settingsInstallBtn) dom.settingsInstallBtn.hidden = true;
+  } else if (canPrompt) {
+    dom.installStatusBadge.textContent = t('installBadgeReady');
+    dom.installStatusBadge.className = 'status-pill status-pill--info';
+    dom.installStatusDesc.textContent = t('installDescReady');
+    if (dom.settingsInstallBtn) {
+      dom.settingsInstallBtn.textContent = t('installApp');
+      dom.settingsInstallBtn.hidden = false;
+    }
+  } else {
+    dom.installStatusBadge.textContent = t('installBadgeBrowser');
+    dom.installStatusBadge.className = 'status-pill status-pill--neutral';
+    dom.installStatusDesc.textContent = t('installDescManual');
+    if (dom.settingsInstallBtn) dom.settingsInstallBtn.hidden = true;
   }
 }
 
@@ -648,12 +716,12 @@ async function handleInstallClick() {
     appState.deferredInstallPrompt.prompt();
     const choice = await appState.deferredInstallPrompt.userChoice;
     if (choice && choice.outcome === 'accepted') {
-      dom.installBtn.hidden = true;
+      appState.deferredInstallPrompt = null;
     }
   } catch (err) {
     console.warn('[PWA] Prompt di installazione interrotto:', err);
   } finally {
-    appState.deferredInstallPrompt = null;
+    renderInstallStatusUI();
   }
 }
 
