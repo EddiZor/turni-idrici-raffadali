@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=9';
+import { CONFIG } from './config.js?v=10';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
