@@ -10,11 +10,11 @@
  */
 
 const CONFIG = {
-  SHEET_ID: 'INSERISCI_QUI_ID_FOGLIO',
+  SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',
   SHEET_NAME: 'SETTIMANALE',
   ONESIGNAL_APP_ID: 'INSERISCI_QUI_ONESIGNAL_APP_ID',
   ONESIGNAL_REST_API_KEY: 'INSERISCI_QUI_ONESIGNAL_REST_API_KEY',
-  PWA_URL: 'https://<utente>.github.io/<repo>/',
+  PWA_URL: 'https://eddizor.github.io/turni-idrici-raffadali/',
   // Impostare su false per evitare notifiche di massa al primo avvio con memoria vuota
   NOTIFICA_AL_PRIMO_AVVIO: false,
   // Prefisso chiavi in PropertiesService (una chiave per zona per restare sotto il limite di 9 KB)

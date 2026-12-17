@@ -14,8 +14,9 @@
 import {
   CONFIG,
   isAppsScriptConfigured,
+  isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=6';
+} from './config.js?v=7';
 import {
   getLang,
   loadSavedLang,
@@ -23,16 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=6';
-import { getMockScheduleData } from './mock-data.js?v=6';
-import { buildSearchIndex, searchZones } from './search.js?v=6';
-import { initSingleInstanceGuard } from './single-instance.js?v=6';
+} from './i18n.js?v=7';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=7';
+import { getMockScheduleData } from './mock-data.js?v=7';
+import { buildSearchIndex, searchZones } from './search.js?v=7';
+import { initSingleInstanceGuard } from './single-instance.js?v=7';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=6';
+} from './geolocation.js?v=7';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -40,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=6';
+} from './push.js?v=7';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -752,7 +754,10 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
   }
 
   try {
-    if (!isAppsScriptConfigured()) {
+    const hasAppsScript = isAppsScriptConfigured();
+    const hasDirectSheet = isDirectSheetConfigured();
+
+    if (!hasAppsScript && !hasDirectSheet) {
       if (CONFIG.DEMO_MODE_IF_UNCONFIGURED) {
         const mockData = getMockScheduleData();
         appState.schedule = mockData;
@@ -760,7 +765,6 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
         appState.cachedAt = mockData.updatedAt;
         appState.lastError = null;
         appState.showRecoveryPanel = false;
-        saveCachedSchedule(mockData);
         renderAll();
         renderStatusBanner('demo');
         renderSheetRecoveryPanel();
@@ -771,20 +775,49 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
         return;
       }
 
-      throw new Error('APPS_SCRIPT_URL non configurato in js/config.js.');
+      throw new Error('Nessuna sorgente foglio Google configurata in js/config.js.');
     }
 
-    // Fetch live dall'endpoint Apps Script con 1 retry automatico silenzioso su errore transitorio
+    // Caricamento live: Apps Script (se configurato) con failover automatico su lettura diretta del foglio Google pubblico
+    const loadLiveOnce = async () => {
+      if (hasAppsScript) {
+        try {
+          const appsData = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
+          if (appsData && !appsData.error && Array.isArray(appsData.zones) && appsData.zones.length > 0) {
+            return appsData;
+          }
+          throw new Error(appsData?.message || 'Formato JSON non valido da Apps Script.');
+        } catch (appsErr) {
+          if (hasDirectSheet) {
+            console.warn('[Dati] Apps Script non disponibile, failover su lettura diretta Foglio Google:', appsErr);
+            return await fetchGoogleSheetSchedule(
+              CONFIG.SHEET_ID,
+              CONFIG.SHEET_GID,
+              CONFIG.FETCH_TIMEOUT_MS
+            );
+          }
+          throw appsErr;
+        }
+      }
+
+      return await fetchGoogleSheetSchedule(
+        CONFIG.SHEET_ID,
+        CONFIG.SHEET_GID,
+        CONFIG.FETCH_TIMEOUT_MS
+      );
+    };
+
     let data;
     try {
-      data = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
-    } catch (firstErr) {
+      data = await loadLiveOnce();
+    } catch {
+      // 1 retry automatico silenzioso dopo 1,5s su errori di rete transitori
       await new Promise((r) => setTimeout(r, 1500));
-      data = await fetchWithTimeout(CONFIG.APPS_SCRIPT_URL, CONFIG.FETCH_TIMEOUT_MS);
+      data = await loadLiveOnce();
     }
 
-    if (!data || data.error || !Array.isArray(data.zones)) {
-      throw new Error(data?.message || 'Formato JSON non valido ricevuto dal server.');
+    if (!data || data.error || !Array.isArray(data.zones) || data.zones.length === 0) {
+      throw new Error(data?.message || 'Formato dati non valido ricevuto dal foglio Google.');
     }
 
     appState.schedule = data;
@@ -807,7 +840,7 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
     appState.lastError = err && err.message ? err.message : String(err);
 
     const cached = loadCachedSchedule();
-    if (cached && cached.data && Array.isArray(cached.data.zones)) {
+    if (cached && cached.data && !cached.data.isDemo && Array.isArray(cached.data.zones) && cached.data.zones.length > 0) {
       appState.schedule = cached.data;
       appState.sourceMode = 'offline-cache';
       appState.cachedAt = cached.savedAt || cached.data.updatedAt;

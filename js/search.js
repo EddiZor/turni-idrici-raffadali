@@ -240,7 +240,7 @@ export function extractStreetRanges(text) {
   const prep = normalizeAbbreviations(text);
   const ranges = [];
   const rangeRegex =
-    /\b(?:via\s+)?([a-z])[\s/.\-_]*(\d{1,3})\b\s*(?:a|ad|al|alla|fino\s+a|[-–—])\s*(?:via\s+)?([a-z])?[\s/.\-_]*(\d{1,3})\b/gi;
+    /\b(?:via\s+)?([a-z])[\s/.\-_]*(\d{1,3})\b\s*(?:\b(?:a|ad|al|alla|fino\s+a|e)\b|[-–—])\s*(?:via\s+)?([a-z])?[\s/.\-_]*(\d{1,3})\b/gi;
 
   let m;
   while ((m = rangeRegex.exec(prep)) !== null) {
@@ -740,11 +740,12 @@ export function parseSearchQuery(rawQuery) {
   const coreCompact = coreTokens.join('');
   const fullCompact = compactAlnum(raw);
 
-  // Determina se la query è composta solo da (eventuale prefisso stradale +) codice alfanumerico (es. "f16", "via b 12", "b/5")
+  // Determina se la query è composta solo da (eventuale prefisso stradale +) codice alfanumerico
+  // (es. "f16", "via b 12", "b/5", "a 10", "e 5" — senza scartare le lettere "a"/"e" che a Raffadali sono nomi di vie!)
+  const nonOdonymCompact = rawTokens.filter((t) => !ODONYM_PREFIXES.has(t)).join('');
   const isCodeOnlyQuery =
-    codes.length > 0 &&
     codes.length === 1 &&
-    coreCompact === codes[0].key;
+    (coreCompact === codes[0].key || nonOdonymCompact === codes[0].key);
 
   return {
     raw,

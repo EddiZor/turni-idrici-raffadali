@@ -8,7 +8,7 @@
  *   garantendo installabilità PWA e funzionamento offline immediato anche in locale.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js?v=6';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=7';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 

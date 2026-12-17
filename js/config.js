@@ -11,16 +11,20 @@
  */
 
 export const CONFIG = {
-  // 1) URL Web App Google Apps Script (es. https://script.google.com/macros/s/AKfycb.../exec)
+  // 1) Foglio Google ufficiale del Comune di Raffadali (lettura diretta in sola lettura)
+  SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',
+  SHEET_GID: '1917733131',
+
+  // 2) URL Web App Google Apps Script opzionale (se configurato, usato come fonte primaria con fallback diretto al foglio)
   APPS_SCRIPT_URL: 'INSERISCI_QUI_URL_WEB_APP_APPS_SCRIPT',
 
-  // 2) OneSignal App ID (es. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
+  // 3) OneSignal App ID (es. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)
   ONESIGNAL_APP_ID: 'INSERISCI_QUI_ONESIGNAL_APP_ID',
 
-  // 3) Link opzionale al foglio Google ufficiale (mostrato nel footer se compilato)
-  OFFICIAL_SHEET_URL: 'INSERISCI_QUI_LINK_FOGLIO_GOOGLE',
+  // 4) Link al foglio Google ufficiale (mostrato nel footer e nella guida recupero errori)
+  OFFICIAL_SHEET_URL: 'https://docs.google.com/spreadsheets/d/1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y/edit?gid=1917733131#gid=1917733131',
 
-  // Se true, usa js/mock-data.js finché APPS_SCRIPT_URL non è configurato
+  // Se true, usa js/mock-data.js solo se né SHEET_ID né APPS_SCRIPT_URL sono configurati
   DEMO_MODE_IF_UNCONFIGURED: true,
 
   // Timeout richieste di rete (millisecondi)
@@ -58,6 +62,10 @@ export function isPlaceholder(value) {
   }
   const trimmed = value.trim();
   return trimmed === '' || trimmed.includes('INSERISCI_QUI');
+}
+
+export function isDirectSheetConfigured() {
+  return !isPlaceholder(CONFIG.SHEET_ID) && !isPlaceholder(CONFIG.SHEET_GID);
 }
 
 export function isAppsScriptConfigured() {
