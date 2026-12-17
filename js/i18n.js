@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=13';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -43,6 +43,11 @@ const TRANSLATIONS = {
     iosCloseAria: 'Chiudi suggerimento iOS',
 
     favoritesTitle: 'Le tue zone',
+    allZonesTabLabel: 'Tutte le zone',
+    resetFavoritesBtn: 'Azzera scelta',
+    browseOtherZonesBtn: 'Verifica altre zone',
+    backToFavoritesBtn: '← Le tue zone',
+    toastFavoritesReset: 'Scelta zona azzerata: puoi selezionarne una nuova.',
     searchSectionTitle: 'Cerca la tua via o zona',
     searchPlaceholder: 'Es. Lenin, F16, B 12, Curiel, Buagimi, Zona 8…',
     searchAria: 'Cerca la tua via o zona',
@@ -311,6 +316,11 @@ const TRANSLATIONS = {
     iosCloseAria: 'Dismiss iOS tip',
 
     favoritesTitle: 'Your zones',
+    allZonesTabLabel: 'All zones',
+    resetFavoritesBtn: 'Reset selection',
+    browseOtherZonesBtn: 'Check other zones',
+    backToFavoritesBtn: '← Your zones',
+    toastFavoritesReset: 'Zone selection cleared: you can pick a new one.',
     searchSectionTitle: 'Find your street or zone',
     searchPlaceholder: 'e.g. Lenin, F16, B 12, Curiel, Buagimi, Zone 8…',
     searchAria: 'Search your street or zone',

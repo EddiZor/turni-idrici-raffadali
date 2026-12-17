@@ -13,7 +13,7 @@
 export const CONFIG = {
   // Versione corrente dell'applicazione (aggiornare insieme a version.json per notificare gli utenti)
   APP_VERSION: 'V1.0.0 beta',
-  APP_BUILD: 12,
+  APP_BUILD: 13,
 
   // 1) Foglio Google ufficiale del Comune di Raffadali (lettura diretta in sola lettura)
   SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',

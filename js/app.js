@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=12';
+} from './config.js?v=13';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=12';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=12';
-import { getMockScheduleData } from './mock-data.js?v=12';
-import { buildSearchIndex, searchZones } from './search.js?v=12';
-import { initSingleInstanceGuard } from './single-instance.js?v=12';
+} from './i18n.js?v=13';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=13';
+import { getMockScheduleData } from './mock-data.js?v=13';
+import { buildSearchIndex, searchZones } from './search.js?v=13';
+import { initSingleInstanceGuard } from './single-instance.js?v=13';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=12';
+} from './geolocation.js?v=13';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +42,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=12';
+} from './push.js?v=13';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -71,6 +71,7 @@ const appState = {
   showRecoveryPanel: false,
   settingsOpen: false,
   favorites: [],
+  activeView: 'favorites', // 'favorites' | 'all'
   searchQuery: '',
   hideSuggestionsForQuery: '',
   deferredInstallPrompt: null,
@@ -145,6 +146,7 @@ function bootActiveApp() {
 
   appState.hasBooted = true;
   appState.favorites = loadFavorites();
+  appState.activeView = appState.favorites.length > 0 ? 'favorites' : 'all';
 
   bindEvents();
   initGeolocationUI();
@@ -197,12 +199,26 @@ function cacheDomElements() {
   dom.iosBannerText = document.getElementById('ios-banner-text');
   dom.iosBannerClose = document.getElementById('ios-banner-close');
 
+  dom.viewSwitcher = document.getElementById('view-switcher');
+  dom.tabFavoritesBtn = document.getElementById('tab-favorites-btn');
+  dom.tabFavoritesLabel = document.getElementById('tab-favorites-label');
+  dom.tabFavoritesCount = document.getElementById('tab-favorites-count');
+  dom.tabAllBtn = document.getElementById('tab-all-btn');
+  dom.tabAllLabel = document.getElementById('tab-all-label');
+  dom.tabAllCount = document.getElementById('tab-all-count');
+
+  dom.favoritesSection = document.getElementById('favorites-section');
   dom.favoritesHeading = document.getElementById('favorites-heading');
   dom.favoritesCount = document.getElementById('favorites-count');
+  dom.resetFavoritesBtn = document.getElementById('reset-favorites-btn');
   dom.favoritesContainer = document.getElementById('favorites-container');
+  dom.favoritesGlobalCta = document.getElementById('favorites-global-cta');
+  dom.browseAllZonesBtn = document.getElementById('browse-all-zones-btn');
 
+  dom.allZonesSection = document.getElementById('all-zones-section');
   dom.allZonesHeading = document.getElementById('all-zones-heading');
   dom.zonesCount = document.getElementById('zones-count');
+  dom.backToFavoritesBtn = document.getElementById('back-to-favorites-btn');
   dom.searchInput = document.getElementById('search-input');
   dom.searchClearBtn = document.getElementById('search-clear-btn');
   dom.searchHint = document.getElementById('search-hint');
@@ -469,6 +485,19 @@ function bindEvents() {
       return;
     }
 
+    const switchViewBtn = event.target.closest('[data-action="switch-view"]');
+    if (switchViewBtn) {
+      const targetView = switchViewBtn.dataset.view === 'all' ? 'all' : 'favorites';
+      setActiveView(targetView, { scrollToTop: true });
+      return;
+    }
+
+    const resetFavsBtn = event.target.closest('[data-action="reset-favorites"]');
+    if (resetFavsBtn) {
+      resetFavoriteZones();
+      return;
+    }
+
     const favBtn = event.target.closest('[data-action="toggle-favorite"]');
     if (favBtn) {
       const zoneId = favBtn.dataset.zoneId;
@@ -534,10 +563,12 @@ function bindEvents() {
 }
 
 function applySearchAndSpotlight(queryText, zoneId, hideSuggestions) {
+  appState.activeView = 'all';
   appState.searchQuery = queryText;
   appState.hideSuggestionsForQuery = hideSuggestions ? queryText : '';
   dom.searchInput.value = queryText;
   dom.searchClearBtn.hidden = false;
+  renderViewMode();
   renderAllZones();
 
   if (zoneId) {
@@ -604,7 +635,12 @@ function applyStaticTranslations() {
   if (dom.iosBannerText) dom.iosBannerText.innerHTML = t('iosTextHtml');
   if (dom.iosBannerClose) dom.iosBannerClose.setAttribute('aria-label', t('iosCloseAria'));
 
+  if (dom.tabFavoritesLabel) dom.tabFavoritesLabel.textContent = t('favoritesTitle');
+  if (dom.tabAllLabel) dom.tabAllLabel.textContent = t('allZonesTabLabel');
   if (dom.favoritesHeading) dom.favoritesHeading.textContent = t('favoritesTitle');
+  if (dom.resetFavoritesBtn) dom.resetFavoritesBtn.textContent = t('resetFavoritesBtn');
+  if (dom.browseAllZonesBtn) dom.browseAllZonesBtn.textContent = t('browseOtherZonesBtn');
+  if (dom.backToFavoritesBtn) dom.backToFavoritesBtn.textContent = t('backToFavoritesBtn');
   if (dom.allZonesHeading) dom.allZonesHeading.textContent = t('searchSectionTitle');
   if (dom.searchInput) {
     dom.searchInput.placeholder = t('searchPlaceholder');
@@ -1251,6 +1287,7 @@ function getFavoriteTagKeys() {
 }
 
 async function toggleFavoriteZone(zoneId) {
+  const wasEmpty = appState.favorites.length === 0;
   const index = appState.favorites.indexOf(zoneId);
   const zoneObj = appState.schedule?.zones?.find((z) => z.id === zoneId);
   const label = zoneObj ? zoneObj.name : zoneId.replace(/_/g, ' ');
@@ -1258,18 +1295,110 @@ async function toggleFavoriteZone(zoneId) {
   if (index === -1) {
     appState.favorites.push(zoneId);
     showToast(t('toastFavAdded', { name: label }));
+    // Alla prima scelta della propria zona, passa subito alla vista dedicata pulita
+    if (wasEmpty) {
+      appState.activeView = 'favorites';
+      appState.searchQuery = '';
+      appState.hideSuggestionsForQuery = '';
+      if (dom.searchInput) dom.searchInput.value = '';
+      if (dom.searchClearBtn) dom.searchClearBtn.hidden = true;
+    }
   } else {
     appState.favorites.splice(index, 1);
     showToast(t('toastFavRemoved', { name: label }));
+    if (appState.favorites.length === 0) {
+      appState.activeView = 'all';
+    }
   }
 
   saveFavorites(appState.favorites);
   renderFavorites();
   renderAllZones();
+  renderViewMode();
   renderGeolocationUI();
   renderPushControls(getPushState());
 
+  if (wasEmpty && appState.favorites.length === 1) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   await syncZoneTags(getFavoriteTagKeys());
+}
+
+async function resetFavoriteZones() {
+  if (appState.favorites.length === 0) return;
+
+  appState.favorites = [];
+  appState.activeView = 'all';
+  appState.searchQuery = '';
+  appState.hideSuggestionsForQuery = '';
+  if (dom.searchInput) dom.searchInput.value = '';
+  if (dom.searchClearBtn) dom.searchClearBtn.hidden = true;
+
+  saveFavorites([]);
+  renderFavorites();
+  renderAllZones();
+  renderViewMode();
+  renderGeolocationUI();
+  renderPushControls(getPushState());
+  showToast(t('toastFavoritesReset'));
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  await syncZoneTags([]);
+}
+
+function setActiveView(view, { scrollToTop = false } = {}) {
+  appState.activeView =
+    view === 'favorites' && appState.favorites.length > 0 ? 'favorites' : 'all';
+  renderViewMode();
+
+  if (appState.activeView === 'favorites') {
+    alignWeekStripsToToday(dom.favoritesContainer);
+  } else {
+    alignWeekStripsToToday(dom.zonesContainer);
+  }
+
+  if (scrollToTop) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function renderViewMode() {
+  const totalZones = appState.schedule?.zones?.length || 0;
+  const favCount = appState.favorites.length;
+  const hasFavorites = favCount > 0;
+
+  if (dom.tabFavoritesCount) dom.tabFavoritesCount.textContent = `${favCount}`;
+  if (dom.tabAllCount) dom.tabAllCount.textContent = totalZones > 0 ? `${totalZones}` : '—';
+
+  if (!hasFavorites) {
+    appState.activeView = 'all';
+    if (dom.viewSwitcher) dom.viewSwitcher.hidden = true;
+    if (dom.favoritesSection) dom.favoritesSection.hidden = false;
+    if (dom.allZonesSection) dom.allZonesSection.hidden = false;
+    if (dom.resetFavoritesBtn) dom.resetFavoritesBtn.hidden = true;
+    if (dom.favoritesGlobalCta) dom.favoritesGlobalCta.hidden = true;
+    if (dom.backToFavoritesBtn) dom.backToFavoritesBtn.hidden = true;
+    return;
+  }
+
+  const isFavView = appState.activeView === 'favorites';
+
+  if (dom.viewSwitcher) dom.viewSwitcher.hidden = false;
+  if (dom.tabFavoritesBtn) {
+    dom.tabFavoritesBtn.classList.toggle('is-active', isFavView);
+    dom.tabFavoritesBtn.setAttribute('aria-pressed', isFavView ? 'true' : 'false');
+  }
+  if (dom.tabAllBtn) {
+    dom.tabAllBtn.classList.toggle('is-active', !isFavView);
+    dom.tabAllBtn.setAttribute('aria-pressed', !isFavView ? 'true' : 'false');
+  }
+
+  if (dom.favoritesSection) dom.favoritesSection.hidden = !isFavView;
+  if (dom.allZonesSection) dom.allZonesSection.hidden = isFavView;
+  if (dom.resetFavoritesBtn) dom.resetFavoritesBtn.hidden = !isFavView;
+  if (dom.favoritesGlobalCta) dom.favoritesGlobalCta.hidden = !isFavView;
+  if (dom.backToFavoritesBtn) dom.backToFavoritesBtn.hidden = isFavView;
 }
 
 /* ============================================================================
@@ -1605,6 +1734,7 @@ function renderAll() {
   renderLastUpdate();
   renderFavorites();
   renderAllZones();
+  renderViewMode();
   renderGeolocationUI();
   renderPushControls(getPushState());
 }

@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
 
-  <link rel="stylesheet" href="./css/style.css?v=12" />
+  <link rel="stylesheet" href="./css/style.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -207,20 +207,90 @@
         </button>
       </aside>
 
+      <!-- Selettore rapido "Le tue zone" / "Tutte le zone" (visibile quando l'utente ha scelto almeno una zona) -->
+      <nav id="view-switcher" class="view-switcher" aria-label="Vista zone" hidden>
+        <button
+          type="button"
+          id="tab-favorites-btn"
+          class="view-switcher__btn is-active"
+          data-action="switch-view"
+          data-view="favorites"
+          aria-pressed="true"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+          </svg>
+          <span id="tab-favorites-label">Le tue zone</span>
+          <span id="tab-favorites-count" class="view-switcher__badge">0</span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-all-btn"
+          class="view-switcher__btn"
+          data-action="switch-view"
+          data-view="all"
+          aria-pressed="false"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span id="tab-all-label">Tutte le zone</span>
+          <span id="tab-all-count" class="view-switcher__badge">—</span>
+        </button>
+      </nav>
+
       <!-- Sezione "Le tue zone" fissata in alto -->
-      <section class="section" aria-labelledby="favorites-heading">
+      <section class="section" id="favorites-section" aria-labelledby="favorites-heading">
         <div class="section__header">
-          <h2 id="favorites-heading" class="section__title">Le tue zone</h2>
-          <span id="favorites-count" class="count-badge" aria-live="polite">0</span>
+          <div class="section__title-group">
+            <h2 id="favorites-heading" class="section__title">Le tue zone</h2>
+            <span id="favorites-count" class="count-badge" aria-live="polite">0</span>
+          </div>
+          <div class="section__header-actions">
+            <button
+              type="button"
+              id="reset-favorites-btn"
+              class="btn-link-reset"
+              data-action="reset-favorites"
+              hidden
+            >
+              Azzera scelta
+            </button>
+          </div>
         </div>
         <div id="favorites-container" class="cards-stack"></div>
+        <div id="favorites-global-cta" class="favorites-global-cta" hidden>
+          <button
+            type="button"
+            id="browse-all-zones-btn"
+            class="btn btn--secondary btn--sm"
+            data-action="switch-view"
+            data-view="all"
+          >
+            Verifica altre zone
+          </button>
+        </div>
       </section>
 
       <!-- Ricerca istantanea + Tutte le zone -->
-      <section class="section" aria-labelledby="all-zones-heading">
+      <section class="section" id="all-zones-section" aria-labelledby="all-zones-heading">
         <div class="section__header">
-          <h2 id="all-zones-heading" class="section__title">Cerca la tua via o zona</h2>
-          <span id="zones-count" class="count-badge" aria-live="polite">—</span>
+          <div class="section__title-group">
+            <h2 id="all-zones-heading" class="section__title">Cerca la tua via o zona</h2>
+            <span id="zones-count" class="count-badge" aria-live="polite">—</span>
+          </div>
+          <button
+            type="button"
+            id="back-to-favorites-btn"
+            class="btn btn--primary btn--sm"
+            data-action="switch-view"
+            data-view="favorites"
+            hidden
+          >
+            ← Le tue zone
+          </button>
         </div>
 
         <div class="search-box">
@@ -559,6 +629,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=12"></script>
+  <script type="module" src="./js/app.js?v=13"></script>
 </body>
 </html>
