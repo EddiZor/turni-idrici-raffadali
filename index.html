@@ -12,7 +12,7 @@
   <meta name="color-scheme" content="dark light" />
 
   <!-- PWA Manifest e icone (solo percorsi relativi per GitHub Pages) -->
-  <link rel="manifest" href="./manifest.json?v=16" />
+  <link rel="manifest" href="./manifest.json?v=17" />
   <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=16" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=16" />
 
@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png?v=16" />
 
-  <link rel="stylesheet" href="./css/style.css?v=16" />
+  <link rel="stylesheet" href="./css/style.css?v=17" />
 </head>
 <body>
   <div class="app-shell">
@@ -120,7 +120,7 @@
             type="button"
             id="settings-btn"
             class="icon-btn"
-            aria-label="Apri impostazioni (avvisi, condivisione, informazioni)"
+            aria-label="Apri impostazioni (notifiche, condivisione, informazioni)"
             aria-haspopup="dialog"
             aria-controls="settings-modal"
             title="Impostazioni"
@@ -206,6 +206,41 @@
           ×
         </button>
       </aside>
+
+      <!-- Geolocalizzazione opzionale nella Home Page (disattivata di default) -->
+      <section class="geo-card" id="geo-card" aria-labelledby="geo-heading">
+        <div class="geo-card__row">
+          <div class="geo-card__info">
+            <div class="geo-card__title-line">
+              <svg class="icon geo-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                <circle cx="12" cy="11" r="2.2" />
+              </svg>
+              <h2 id="geo-heading" class="geo-card__title">Geolocalizzazione</h2>
+              <span id="geo-status-badge" class="status-pill status-pill--neutral">Disattivata</span>
+            </div>
+            <p id="geo-description" class="geo-card__desc">
+              Disattivata di default: attivala solo quando ti trovi a Raffadali nella via della fornitura idrica, per evitare posizionamenti fuori area.
+            </p>
+          </div>
+
+          <div class="geo-card__actions">
+            <button type="button" id="geo-detect-btn" class="btn btn--secondary btn--sm" hidden>
+              Rileva posizione
+            </button>
+            <button
+              type="button"
+              id="geo-toggle-btn"
+              class="btn btn--ghost btn--sm"
+              aria-pressed="false"
+            >
+              Attiva GPS
+            </button>
+          </div>
+        </div>
+
+        <div id="geo-result" class="geo-result" role="status" aria-live="polite" hidden></div>
+      </section>
 
       <!-- Selettore rapido "Le tue zone" / "Tutte le zone" (visibile quando l'utente ha scelto almeno una zona) -->
       <nav id="view-switcher" class="view-switcher" aria-label="Vista zone" hidden>
@@ -350,7 +385,7 @@
         <div>
           <h2 id="settings-heading" class="settings-modal__title">Impostazioni</h2>
           <p id="settings-subtitle" class="settings-modal__subtitle">
-            Gestisci condivisione, avvisi, installazione, stato del foglio Google e informazioni sull’app.
+            Gestisci notifiche, condivisione, installazione, stato del foglio Google e informazioni sull’app.
           </p>
         </div>
         <button
@@ -394,7 +429,7 @@
           </div>
         </section>
 
-        <!-- Gestione Avvisi Turni (attivabili solo su clic esplicito dell'utente) -->
+        <!-- Gestione Notifiche Turni (attivabili e testabili su clic esplicito dell'utente) -->
         <section class="push-card" id="push-card" aria-labelledby="push-heading">
           <div class="push-card__row">
             <div class="push-card__info">
@@ -402,21 +437,26 @@
                 <svg class="icon push-card__icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
                 </svg>
-                <h3 id="push-heading" class="push-card__title">Avvisi turni</h3>
+                <h3 id="push-heading" class="push-card__title">Notifiche turni</h3>
                 <span id="push-status-badge" class="status-pill status-pill--neutral">Verifica…</span>
               </div>
               <p id="push-description" class="push-card__desc">
-                Ricevi un avviso su questo dispositivo appena viene pubblicato o spostato un turno per le tue zone.
+                Attiva le notifiche per ricevere un avviso su questo dispositivo appena viene pubblicato o spostato un turno per le tue zone.
               </p>
             </div>
 
-            <button type="button" id="push-toggle-btn" class="btn btn--primary btn--sm" hidden>
-              Attiva avvisi
-            </button>
+            <div class="push-card__actions">
+              <button type="button" id="push-test-btn" class="btn btn--secondary btn--sm" hidden>
+                Invia notifica di prova
+              </button>
+              <button type="button" id="push-toggle-btn" class="btn btn--primary btn--sm">
+                Attiva notifiche
+              </button>
+            </div>
           </div>
 
           <div id="push-denied-guide" class="push-denied-guide" hidden>
-            <strong id="push-denied-title">Come riattivare gli avvisi bloccati:</strong>
+            <strong id="push-denied-title">Come riattivare le notifiche bloccate:</strong>
             <ol>
               <li id="push-denied-step1">Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.</li>
               <li id="push-denied-step2">Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.</li>
@@ -552,8 +592,8 @@
           </p>
           <ul class="about-card__list">
             <li id="about-perm-1">Nessun permesso richiesto automaticamente all’apertura dell’app.</li>
-            <li id="about-perm-2">Nessuna geolocalizzazione GPS, nessun tracciamento e nessun accesso a contatti o file.</li>
-            <li id="about-perm-3">Eventuali avvisi/notifiche vengono richiesti solo su tuo clic esplicito; le zone preferite restano salvate esclusivamente sul tuo dispositivo.</li>
+            <li id="about-perm-2">Nessun tracciamento e nessun accesso a contatti o file; la geolocalizzazione GPS nella home è facoltativa e si attiva solo su tuo clic.</li>
+            <li id="about-perm-3">Le notifiche vengono richieste solo su tuo clic esplicito nelle Impostazioni; le zone preferite restano salvate esclusivamente sul tuo dispositivo.</li>
           </ul>
           <p id="about-independence-notice" class="about-card__disclaimer">
             <strong>Avviso di indipendenza:</strong> questa applicazione è un progetto indipendente a scopo esclusivamente informativo e non ha alcun rapporto, affiliazione o collegamento con società/enti legati alla distribuzione dell’acqua (es. AICA) né con il Comune di Raffadali.
@@ -640,6 +680,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=16"></script>
+  <script type="module" src="./js/app.js?v=17"></script>
 </body>
 </html>

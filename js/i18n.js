@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=16';
+import { CONFIG } from './config.js?v=17';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -16,7 +16,7 @@ const TRANSLATIONS = {
     installApp: 'Installa App',
     refreshAria: 'Aggiorna turni dal foglio ufficiale',
     refreshTitle: 'Aggiorna turni',
-    settingsAria: 'Apri impostazioni (avvisi, condivisione, informazioni)',
+    settingsAria: 'Apri impostazioni (notifiche, condivisione, informazioni)',
     settingsTitle: 'Impostazioni',
     langSwitchAria: 'Passa alla lingua inglese',
     langSwitchTitle: 'Cambia lingua (IT / EN)',
@@ -105,46 +105,54 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Impostazioni',
-    settingsSubtitle: 'Gestisci avvisi, installazione, condivisione, stato del foglio Google e informazioni sull’app.',
+    settingsSubtitle: 'Gestisci notifiche, condivisione, installazione, stato del foglio Google e informazioni sull’app.',
     settingsCloseBtn: 'Chiudi',
     settingsCloseAria: 'Chiudi impostazioni',
 
-    // Push / Avvisi turni
-    pushTitle: 'Avvisi turni',
+    // Push / Notifiche turni
+    pushTitle: 'Notifiche turni',
     pushStatusChecking: 'Verifica…',
-    pushStatusActive: 'Attivi',
-    pushStatusInactive: 'Spenti',
-    pushStatusDenied: 'Bloccati',
+    pushStatusActive: 'Attive',
+    pushStatusInactive: 'Disattivate',
+    pushStatusDenied: 'Bloccate',
     pushStatusIos: 'Aggiungi a Home',
     pushStatusUnconfigured: 'In preparazione',
     pushStatusUnsupported: 'Non disponibili',
     pushDescActiveWithFavs:
-      'Riceverai un avviso su questo dispositivo appena cambia un turno per {count} {word}.',
+      'Notifiche attive su questo dispositivo per {count} {word}. Puoi inviare subito una notifica di prova.',
     pushZoneWordOne: 'la zona seguita',
     pushZoneWordMany: 'le zone seguite',
     pushDescActiveNoFavs:
-      'Avvisi attivi: segui almeno una zona per ricevere gli avvisi mirati per casa tua.',
+      'Notifiche attive: segui almeno una zona per ricevere gli avvisi mirati o invia subito una notifica di prova.',
     pushDescInactive:
-      'Attiva gli avvisi per ricevere un messaggio su questo dispositivo appena viene pubblicato o spostato un turno.',
-    pushDescDenied: 'Il browser sta bloccando gli avvisi per questa app.',
+      'Attiva le notifiche per ricevere un avviso su questo dispositivo appena viene pubblicato o spostato un turno.',
+    pushDescDenied: 'Il browser sta bloccando le notifiche per questa app.',
     pushDescIos:
-      'Su iPhone e iPad gli avvisi funzionano dopo aver aggiunto l’app alla schermata Home.',
+      'Su iPhone e iPad le notifiche funzionano dopo aver aggiunto l’app alla schermata Home.',
     pushDescUnconfigured:
       'Gli avvisi automatici quando cambia un orario non sono ancora attivi. Nel frattempo puoi consultare sempre qui i turni aggiornati in tempo reale.',
     pushDescUnsupported:
-      'Questo browser non supporta gli avvisi automatici, ma puoi comunque consultare i turni anche senza connessione.',
-    pushDescChecking: 'Controllo disponibilità degli avvisi…',
-    pushBtnEnable: 'Attiva avvisi',
+      'Questo browser non supporta le notifiche, ma puoi comunque consultare i turni anche senza connessione.',
+    pushDescChecking: 'Controllo disponibilità delle notifiche…',
+    pushBtnEnable: 'Attiva notifiche',
     pushBtnDisable: 'Disattiva',
-    pushBtnDeniedHelp: 'Come sbloccarli',
+    pushBtnTest: 'Invia notifica di prova',
+    pushBtnSendingTest: 'Invio…',
+    pushBtnDeniedHelp: 'Come sbloccarle',
     pushBtnIosHelp: 'Vedi come fare',
     pushBtnUnconfigured: 'In preparazione',
     pushBtnUnsupported: 'Non disponibili',
     pushBtnWait: 'Attendi…',
-    pushDeniedGuideTitle: 'Come riattivare gli avvisi bloccati:',
+    pushDeniedGuideTitle: 'Come riattivare le notifiche bloccate:',
     pushDeniedStep1: 'Tocca l’icona del lucchetto o delle impostazioni accanto all’indirizzo del sito.',
     pushDeniedStep2Html: 'Apri <em>Autorizzazioni → Notifiche</em> e imposta su <strong>Consenti</strong>.',
     pushDeniedStep3: 'Ricarica la pagina e premi di nuovo il pulsante qui sopra.',
+    pushTestTitle: 'Turni Idrici Raffadali — Notifica attiva',
+    pushTestBodyWithFav: '{zone}: prossimo turno {detail}.',
+    pushTestBodyNoFav: 'Le notifiche sono attive su questo dispositivo! Segui la tua zona nella home per ricevere gli avvisi mirati.',
+    pushChangeTitle: 'Aggiornamento turni — {zone}',
+    pushChangeBody: 'Nuovo orario o variazione rilevata: {detail}.',
+    toastPushTestSent: 'Notifica di prova inviata!',
 
     // Geolocation
     geoTitle: 'Geolocalizzazione',
@@ -183,6 +191,10 @@ const TRANSLATIONS = {
     geoInAreaNoStreetTitle: 'Ti trovi nell’area di Raffadali{accuracy}',
     geoInAreaNoStreetBody:
       'Non è stato possibile ricavare automaticamente il nome della via (connessione assente o via non mappata). Usa la barra di ricerca.',
+    geoErrDenied: 'Permesso posizione negato dal browser. Puoi riattivarlo dalle impostazioni del sito.',
+    geoErrUnavailable: 'Segnale GPS non disponibile al momento. Riprova all’aperto o usa la ricerca manuale.',
+    geoErrTimeout: 'Tempo scaduto durante il rilevamento della posizione. Riprova.',
+    geoErrUnknown: 'Impossibile rilevare la posizione in questo momento.',
 
     // Install status card (Settings)
     installCardTitle: 'Installazione App',
@@ -257,9 +269,10 @@ const TRANSLATIONS = {
     aboutAuthorHtml:
       'Sviluppata da <strong>EddiZor</strong> come progetto indipendente e gratuito per facilitare la consultazione dei turni idrici.',
     aboutPerm1: 'Nessun permesso richiesto automaticamente all’apertura dell’app.',
-    aboutPerm2: 'Nessuna geolocalizzazione GPS, nessun tracciamento e nessun accesso a contatti o file.',
+    aboutPerm2:
+      'Nessun tracciamento e nessun accesso a contatti o file; la geolocalizzazione GPS nella home è facoltativa e si attiva solo su tuo clic.',
     aboutPerm3:
-      'Eventuali avvisi/notifiche vengono richiesti solo su tuo clic esplicito; le zone preferite restano salvate esclusivamente sul tuo dispositivo.',
+      'Le notifiche vengono richieste solo su tuo clic esplicito nelle Impostazioni; le zone preferite restano salvate esclusivamente sul tuo dispositivo.',
     independenceDisclaimerHtml:
       '<strong>Avviso di indipendenza:</strong> Turni Idrici Raffadali è un progetto indipendente sviluppato da <strong>EddiZor</strong> a scopo puramente informativo. Non ha alcun rapporto, affiliazione o collegamento con società o enti legati alla distribuzione dell’acqua (es. AICA) né con il Comune di Raffadali.',
 
@@ -305,7 +318,7 @@ const TRANSLATIONS = {
     installApp: 'Install App',
     refreshAria: 'Refresh schedule from official Google Sheet',
     refreshTitle: 'Refresh schedule',
-    settingsAria: 'Open settings (alerts, sharing, about)',
+    settingsAria: 'Open settings (notifications, sharing, about)',
     settingsTitle: 'Settings',
     langSwitchAria: 'Switch language to Italian',
     langSwitchTitle: 'Switch language (IT / EN)',
@@ -394,12 +407,12 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Settings',
-    settingsSubtitle: 'Manage alerts, app installation, sharing, Google Sheet status, and app info.',
+    settingsSubtitle: 'Manage notifications, sharing, app installation, Google Sheet status, and app info.',
     settingsCloseBtn: 'Close',
     settingsCloseAria: 'Close settings',
 
-    // Push / Schedule Alerts
-    pushTitle: 'Schedule Alerts',
+    // Push / Schedule Notifications
+    pushTitle: 'Schedule Notifications',
     pushStatusChecking: 'Checking…',
     pushStatusActive: 'On',
     pushStatusInactive: 'Off',
@@ -408,32 +421,40 @@ const TRANSLATIONS = {
     pushStatusUnconfigured: 'Coming soon',
     pushStatusUnsupported: 'Unavailable',
     pushDescActiveWithFavs:
-      'You will get an alert on this device whenever a delivery changes for {count} {word}.',
+      'Notifications are active on this device for {count} {word}. You can send a test notification anytime.',
     pushZoneWordOne: 'followed zone',
     pushZoneWordMany: 'followed zones',
     pushDescActiveNoFavs:
-      'Alerts are on: follow at least one zone to receive alerts for your area.',
+      'Notifications are on: follow at least one zone for targeted alerts or send a test notification now.',
     pushDescInactive:
-      'Turn on alerts to get notified on this device whenever a schedule is published or changed.',
-    pushDescDenied: 'Your browser is currently blocking alerts for this app.',
+      'Turn on notifications to get alerted on this device whenever a schedule is published or changed.',
+    pushDescDenied: 'Your browser is currently blocking notifications for this app.',
     pushDescIos:
-      'On iPhone and iPad, alerts work after adding the app to your Home Screen.',
+      'On iPhone and iPad, notifications work after adding the app to your Home Screen.',
     pushDescUnconfigured:
       'Automatic alerts for schedule changes are not active yet. In the meantime, you can always check live schedules right here.',
     pushDescUnsupported:
-      'This browser does not support automatic alerts, but you can still check schedules even offline.',
-    pushDescChecking: 'Checking alert availability…',
-    pushBtnEnable: 'Turn on alerts',
-    pushBtnDisable: 'Turn off',
+      'This browser does not support notifications, but you can still check schedules even offline.',
+    pushDescChecking: 'Checking notification availability…',
+    pushBtnEnable: 'Enable notifications',
+    pushBtnDisable: 'Disable',
+    pushBtnTest: 'Send test notification',
+    pushBtnSendingTest: 'Sending…',
     pushBtnDeniedHelp: 'How to unblock',
     pushBtnIosHelp: 'See how',
     pushBtnUnconfigured: 'Coming soon',
     pushBtnUnsupported: 'Unavailable',
     pushBtnWait: 'Please wait…',
-    pushDeniedGuideTitle: 'How to unblock alerts:',
+    pushDeniedGuideTitle: 'How to unblock notifications:',
     pushDeniedStep1: 'Tap the lock or settings icon next to the website address.',
     pushDeniedStep2Html: 'Open <em>Permissions → Notifications</em> and set it to <strong>Allow</strong>.',
     pushDeniedStep3: 'Reload the page and tap the button above again.',
+    pushTestTitle: 'Raffadali Water Schedule — Notifications On',
+    pushTestBodyWithFav: '{zone}: next delivery {detail}.',
+    pushTestBodyNoFav: 'Notifications are active on this device! Follow your zone on the home page for targeted alerts.',
+    pushChangeTitle: 'Schedule updated — {zone}',
+    pushChangeBody: 'New delivery time or notice detected: {detail}.',
+    toastPushTestSent: 'Test notification sent!',
 
     // Geolocation
     geoTitle: 'Geolocation (GPS)',
@@ -472,6 +493,10 @@ const TRANSLATIONS = {
     geoInAreaNoStreetTitle: 'You are in the Raffadali area{accuracy}',
     geoInAreaNoStreetBody:
       'Could not resolve the exact street name (offline or unmapped street). Use the search bar instead.',
+    geoErrDenied: 'Location permission denied by the browser. You can re-enable it in site settings.',
+    geoErrUnavailable: 'GPS signal unavailable right now. Try outdoors or use manual search.',
+    geoErrTimeout: 'Location request timed out. Please try again.',
+    geoErrUnknown: 'Unable to detect your location right now.',
 
     // Install status card (Settings)
     installCardTitle: 'App Installation',
@@ -546,9 +571,10 @@ const TRANSLATIONS = {
     aboutAuthorHtml:
       'Developed by <strong>EddiZor</strong> as an independent, free project to make checking water delivery schedules easier.',
     aboutPerm1: 'No permissions are ever requested automatically when opening the app.',
-    aboutPerm2: 'No GPS geolocation, no tracking, and no access to contacts or files.',
+    aboutPerm2:
+      'No tracking and no access to contacts or files; GPS geolocation on the home page is optional and activates only on your click.',
     aboutPerm3:
-      'Alerts/notifications are requested only upon your explicit click; your favorite zones stay saved locally on your device only.',
+      'Notifications are requested only upon your explicit click in Settings; your favorite zones stay saved locally on your device only.',
     independenceDisclaimerHtml:
       '<strong>Independence notice:</strong> Raffadali Water Schedule is an independent project developed by <strong>EddiZor</strong> for informational purposes only. It has no relationship, affiliation, or connection with water distribution companies/entities (e.g. AICA) nor with the Municipality of Raffadali.',
 

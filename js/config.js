@@ -13,7 +13,7 @@
 export const CONFIG = {
   // Versione corrente dell'applicazione (aggiornare insieme a version.json per notificare gli utenti)
   APP_VERSION: 'V1.0.0 beta',
-  APP_BUILD: 16,
+  APP_BUILD: 17,
 
   // 1) Foglio Google ufficiale del Comune di Raffadali (lettura diretta in sola lettura)
   SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',
@@ -34,6 +34,13 @@ export const CONFIG = {
   // Timeout richieste di rete (millisecondi)
   FETCH_TIMEOUT_MS: 12000,
 
+  // Area geografica di riferimento del Comune di Raffadali (usata solo se l'utente attiva il GPS)
+  RAFFADALI_GEO: {
+    LAT: 37.4044,
+    LON: 13.5326,
+    MAX_RADIUS_KM: 7
+  },
+
   // Chiavi localStorage
   STORAGE_KEYS: {
     FAVORITES: 'tir_favorite_zones_v1',
@@ -42,6 +49,8 @@ export const CONFIG = {
     LANG: 'tir_lang_v1',
     IOS_BANNER_DISMISSED: 'tir_ios_banner_dismissed_v1',
     SYNCED_TAGS: 'tir_onesignal_synced_tags_v1',
+    LOCAL_PUSH_ENABLED: 'tir_local_push_enabled_v1',
+    GEO_ENABLED: 'tir_geo_enabled_v1',
     SINGLE_INSTANCE: 'tir_active_instance_v1'
   }
 };

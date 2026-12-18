@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v16';
+  const CACHE_NAME = 'turni-idrici-raffadali-v17';
 
   const PRECACHE_ASSETS = [
     './',
@@ -22,6 +22,7 @@
     './js/mock-data.js',
     './js/search.js',
     './js/single-instance.js',
+    './js/geolocation.js',
     './js/push.js',
     './js/app.js',
     './assets/qr-only.svg',
@@ -58,6 +59,26 @@
     if (event.data && event.data.type === 'SKIP_WAITING') {
       self.skipWaiting();
     }
+  });
+
+  self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const targetUrl =
+      (event.notification && event.notification.data && event.notification.data.url) || './';
+
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        for (const client of clients) {
+          if ('focus' in client) {
+            return client.focus();
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      })
+    );
   });
 
   self.addEventListener('fetch', (event) => {

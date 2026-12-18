@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 16,
+  "build": 17,
   "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Icona RAFFADALI resa nitida anche a piccole dimensioni e aggiornamento automatico cache icone.",
-    "en": "Sharper diagonal RAFFADALI app icon at small sizes and automatic icon cache refresh."
+    "it": "Ripristinata la geolocalizzazione opzionale nella home page e l’attivazione/invio notifiche nelle Impostazioni.",
+    "en": "Restored optional GPS geolocation on the home page and notification activation/sending in Settings."
   }
 }

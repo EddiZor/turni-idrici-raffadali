@@ -677,6 +677,13 @@ input {
   color: var(--text-secondary);
 }
 
+.push-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -2288,6 +2295,8 @@ body.is-modal-open {
   }
 
   .onboarding-card__actions .btn,
+  .push-card__actions,
+  .push-card__actions .btn,
   .push-card__row .btn,
   .sheet-card__row .btn,
   .whatsapp-card .btn,

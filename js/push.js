@@ -1,21 +1,22 @@
 /**
- * Turni Idrici Raffadali — Gestione Service Worker & Notifiche Push (OneSignal v16)
+ * Turni Idrici Raffadali — Gestione Service Worker & Notifiche (OneSignal v16 + Notifiche Browser/PWA)
  *
  * Architettura anti-conflitto Service Worker:
  * - Se OneSignal è configurato: usa il Service Worker unificato "./OneSignalSDKWorker.js"
  *   sullo scope "./" (che integra sia OneSignal v16 che il precache offline di ./sw.js).
- * - Se OneSignal NON è ancora configurato: registra direttamente "./sw.js" sullo scope "./"
- *   garantendo installabilità PWA e funzionamento offline immediato anche in locale.
+ * - Se OneSignal NON è configurato: registra direttamente "./sw.js" sullo scope "./"
+ *   e abilita comunque la richiesta permessi e l'invio notifiche tramite Web Notifications API + Service Worker.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js?v=16';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=17';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 
 let oneSignalInstance = null;
 let statusListener = null;
 let currentState = {
-  status: 'loading', // 'loading' | 'active' | 'inactive' | 'denied' | 'unconfigured' | 'ios_install_required' | 'unsupported'
+  status: 'loading', // 'loading' | 'active' | 'inactive' | 'denied' | 'ios_install_required' | 'unsupported'
+  mode: 'local', // 'onesignal' | 'local'
   subscribed: false,
   permission: 'default',
   syncedCount: 0
@@ -49,9 +50,15 @@ export function isIOSNonStandalone() {
 }
 
 /**
- * Restituisce lo stato corrente del modulo notifiche.
+ * Restituisce lo stato corrente del modulo notifiche (sincronizzando in tempo reale il permesso browser in modalità locale).
  */
 export function getPushState() {
+  if (currentState.mode === 'local' && currentState.status !== 'loading') {
+    currentState = {
+      ...currentState,
+      ...computeLocalNotificationStatus()
+    };
+  }
   return { ...currentState };
 }
 
@@ -60,6 +67,63 @@ function updateState(partial) {
   if (typeof statusListener === 'function') {
     statusListener({ ...currentState });
   }
+}
+
+function loadLocalPushEnabled() {
+  try {
+    return localStorage.getItem(CONFIG.STORAGE_KEYS.LOCAL_PUSH_ENABLED) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveLocalPushEnabled(enabled) {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.LOCAL_PUSH_ENABLED, enabled ? '1' : '0');
+  } catch {
+    // Ignora errori localStorage
+  }
+}
+
+/**
+ * Calcola lo stato delle notifiche native del browser/PWA (modalità locale).
+ */
+function computeLocalNotificationStatus() {
+  if (isIOSNonStandalone()) {
+    return {
+      status: 'ios_install_required',
+      mode: 'local',
+      subscribed: false,
+      permission: 'default'
+    };
+  }
+
+  if (typeof Notification === 'undefined') {
+    return {
+      status: 'unsupported',
+      mode: 'local',
+      subscribed: false,
+      permission: 'default'
+    };
+  }
+
+  const permission = Notification.permission;
+  if (permission === 'denied') {
+    return {
+      status: 'denied',
+      mode: 'local',
+      subscribed: false,
+      permission
+    };
+  }
+
+  const optedIn = permission === 'granted' && loadLocalPushEnabled();
+  return {
+    status: optedIn ? 'active' : 'inactive',
+    mode: 'local',
+    subscribed: optedIn,
+    permission
+  };
 }
 
 /**
@@ -140,6 +204,7 @@ function computeOneSignalStatus(OneSignal) {
   if (permission === 'denied') {
     return {
       status: 'denied',
+      mode: 'onesignal',
       subscribed: false,
       permission
     };
@@ -148,6 +213,7 @@ function computeOneSignalStatus(OneSignal) {
   if (permission === 'granted' && optedIn) {
     return {
       status: 'active',
+      mode: 'onesignal',
       subscribed: true,
       permission,
       subscriptionId: subId || null
@@ -156,13 +222,14 @@ function computeOneSignalStatus(OneSignal) {
 
   return {
     status: 'inactive',
+    mode: 'onesignal',
     subscribed: false,
     permission
   };
 }
 
 /**
- * Inizializza Service Worker e OneSignal (se configurato).
+ * Inizializza Service Worker e notifiche (OneSignal v16 se configurato, altrimenti Web Notifications PWA).
  *
  * @param {{ onStatusChange?: Function, initialTagKeys?: string[] }} options
  */
@@ -172,24 +239,25 @@ export async function initPushAndServiceWorker({
 } = {}) {
   statusListener = onStatusChange || null;
 
-  // Caso 1: OneSignal non ancora configurato -> registra sw.js offline e termina senza errori
-  if (!isOneSignalConfigured()) {
-    await registerStandaloneOfflineWorker();
-    updateState({
-      status: 'unconfigured',
-      subscribed: false,
-      permission: typeof Notification !== 'undefined' ? Notification.permission : 'default'
-    });
-    return;
-  }
-
-  // Caso 2: iOS Safari fuori dalla modalità Home Screen -> Web Push richiede installazione PWA
+  // Caso 1: iOS Safari fuori dalla modalità Home Screen -> le notifiche richiedono installazione PWA
   if (isIOSNonStandalone()) {
     await registerStandaloneOfflineWorker();
     updateState({
       status: 'ios_install_required',
+      mode: isOneSignalConfigured() ? 'onesignal' : 'local',
       subscribed: false,
-      permission: 'default'
+      permission: 'default',
+      syncedCount: initialTagKeys.length
+    });
+    return;
+  }
+
+  // Caso 2: OneSignal non configurato -> registra sw.js e usa Web Notifications API nativa
+  if (!isOneSignalConfigured()) {
+    await registerStandaloneOfflineWorker();
+    updateState({
+      ...computeLocalNotificationStatus(),
+      syncedCount: initialTagKeys.length
     });
     return;
   }
@@ -203,6 +271,7 @@ export async function initPushAndServiceWorker({
     await registerStandaloneOfflineWorker();
     updateState({
       status: 'unsupported',
+      mode: 'onesignal',
       subscribed: false,
       permission: 'default'
     });
@@ -210,7 +279,7 @@ export async function initPushAndServiceWorker({
   }
 
   // Caso 4: OneSignal configurato e browser compatibile -> usa Service Worker unificato
-  updateState({ status: 'loading' });
+  updateState({ status: 'loading', mode: 'onesignal' });
 
   try {
     await cleanupLegacyStandaloneWorker();
@@ -251,11 +320,11 @@ export async function initPushAndServiceWorker({
             await syncZoneTags(initialTagKeys);
           }
         } catch (initErr) {
-          console.warn('[Push] Errore inizializzazione OneSignal, fallback a SW offline:', initErr);
+          console.warn('[Push] Errore inizializzazione OneSignal, fallback a notifiche locali + SW offline:', initErr);
           await registerStandaloneOfflineWorker();
           updateState({
-            status: 'unsupported',
-            subscribed: false
+            ...computeLocalNotificationStatus(),
+            syncedCount: initialTagKeys.length
           });
         } finally {
           resolve();
@@ -263,48 +332,110 @@ export async function initPushAndServiceWorker({
       });
     });
   } catch (err) {
-    console.warn('[Push] Impossibile caricare OneSignal, attivo SW offline:', err);
+    console.warn('[Push] Impossibile caricare OneSignal, fallback a notifiche locali + SW offline:', err);
     await registerStandaloneOfflineWorker();
     updateState({
-      status: 'inactive',
-      subscribed: false
+      ...computeLocalNotificationStatus(),
+      syncedCount: initialTagKeys.length
     });
   }
 }
 
 /**
- * Attiva o disattiva le notifiche push per il dispositivo corrente.
+ * Attiva o disattiva le notifiche per il dispositivo corrente (richiede permesso solo su clic esplicito).
  *
  * @param {string[]} favoriteTagKeys Elenco tagKey preferiti (es. ["zone_ZONA_8"])
  * @returns {Promise<{ ok: boolean, status: string, message: string }>}
  */
 export async function togglePushNotifications(favoriteTagKeys = []) {
-  if (!isOneSignalConfigured()) {
-    return {
-      ok: false,
-      status: 'unconfigured',
-      message: 'Configura ONESIGNAL_APP_ID in js/config.js per attivare le notifiche push.'
-    };
-  }
-
   if (isIOSNonStandalone()) {
     return {
       ok: false,
       status: 'ios_install_required',
-      message: 'Su iPhone/iPad aggiungi prima l\'app alla schermata Home.'
+      message: 'Su iPhone/iPad aggiungi prima l’app alla schermata Home.'
     };
   }
 
-  if (!oneSignalInstance) {
+  // Modalità OneSignal v16 (se configurato e inizializzato)
+  if (isOneSignalConfigured() && oneSignalInstance) {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+      return {
+        ok: false,
+        status: 'denied',
+        message: 'Permesso notifiche bloccato dal browser.'
+      };
+    }
+
+    try {
+      if (currentState.subscribed) {
+        await oneSignalInstance.User.PushSubscription.optOut();
+        const next = computeOneSignalStatus(oneSignalInstance);
+        updateState(next);
+        return {
+          ok: true,
+          status: next.status,
+          message: 'Notifiche push disattivate su questo dispositivo.'
+        };
+      }
+
+      if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+        await oneSignalInstance.Notifications.requestPermission();
+      }
+
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+        updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+        return {
+          ok: false,
+          status: 'denied',
+          message: 'Permesso notifiche negato. Puoi riattivarlo dalle impostazioni del browser.'
+        };
+      }
+
+      await oneSignalInstance.User.PushSubscription.optIn();
+      const next = computeOneSignalStatus(oneSignalInstance);
+      updateState(next);
+
+      if (next.subscribed) {
+        await syncZoneTags(favoriteTagKeys);
+        return {
+          ok: true,
+          status: next.status,
+          message:
+            favoriteTagKeys.length > 0
+              ? 'Notifiche attivate e sincronizzate con le tue zone preferite.'
+              : 'Notifiche attivate. Aggiungi una o più zone preferite per ricevere gli avvisi.'
+        };
+      }
+
+      return {
+        ok: false,
+        status: next.status,
+        message: 'Attivazione notifiche non completata.'
+      };
+    } catch (err) {
+      console.warn('[Push] Errore durante toggle notifiche OneSignal:', err);
+      return {
+        ok: false,
+        status: currentState.status,
+        message: 'Impossibile aggiornare lo stato delle notifiche. Riprova.'
+      };
+    }
+  }
+
+  // Modalità Web Notifications API nativa (browser/PWA)
+  if (typeof Notification === 'undefined') {
+    updateState({ status: 'unsupported', mode: 'local', subscribed: false, permission: 'default' });
     return {
       ok: false,
-      status: currentState.status,
-      message: 'Servizio notifiche non disponibile in questo momento.'
+      status: 'unsupported',
+      message: 'Questo browser non supporta le notifiche.'
     };
   }
 
-  if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-    updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+  if (Notification.permission === 'denied') {
+    saveLocalPushEnabled(false);
+    updateState({ status: 'denied', mode: 'local', subscribed: false, permission: 'denied' });
     return {
       ok: false,
       status: 'denied',
@@ -312,25 +443,26 @@ export async function togglePushNotifications(favoriteTagKeys = []) {
     };
   }
 
+  if (currentState.subscribed) {
+    saveLocalPushEnabled(false);
+    const next = computeLocalNotificationStatus();
+    updateState({ ...next, syncedCount: favoriteTagKeys.length });
+    return {
+      ok: true,
+      status: next.status,
+      message: 'Notifiche disattivate su questo dispositivo.'
+    };
+  }
+
   try {
-    if (currentState.subscribed) {
-      await oneSignalInstance.User.PushSubscription.optOut();
-      const next = computeOneSignalStatus(oneSignalInstance);
-      updateState(next);
-      return {
-        ok: true,
-        status: next.status,
-        message: 'Notifiche push disattivate su questo dispositivo.'
-      };
+    let permission = Notification.permission;
+    if (permission !== 'granted') {
+      permission = await Notification.requestPermission();
     }
 
-    // Richiede permesso se non ancora concesso e attiva la sottoscrizione
-    if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
-      await oneSignalInstance.Notifications.requestPermission();
-    }
-
-    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-      updateState({ status: 'denied', subscribed: false, permission: 'denied' });
+    if (permission === 'denied') {
+      saveLocalPushEnabled(false);
+      updateState({ status: 'denied', mode: 'local', subscribed: false, permission: 'denied' });
       return {
         ok: false,
         status: 'denied',
@@ -338,33 +470,88 @@ export async function togglePushNotifications(favoriteTagKeys = []) {
       };
     }
 
-    await oneSignalInstance.User.PushSubscription.optIn();
-    const next = computeOneSignalStatus(oneSignalInstance);
-    updateState(next);
-
-    if (next.subscribed) {
-      await syncZoneTags(favoriteTagKeys);
+    if (permission === 'granted') {
+      saveLocalPushEnabled(true);
+      const next = computeLocalNotificationStatus();
+      updateState({ ...next, syncedCount: favoriteTagKeys.length });
       return {
         ok: true,
         status: next.status,
         message:
           favoriteTagKeys.length > 0
-            ? 'Notifiche attivate e sincronizzate con le tue zone preferite.'
-            : 'Notifiche attivate. Aggiungi una o più zone preferite per ricevere gli avvisi.'
+            ? 'Notifiche attivate per le tue zone preferite.'
+            : 'Notifiche attivate! Puoi inviare una notifica di prova o seguire una zona.'
       };
     }
 
+    const next = computeLocalNotificationStatus();
+    updateState(next);
     return {
       ok: false,
       status: next.status,
-      message: 'Attivazione notifiche non completata.'
+      message: 'Richiesta permessi notifiche annullata.'
     };
   } catch (err) {
-    console.warn('[Push] Errore durante toggle notifiche:', err);
+    console.warn('[Push] Errore richiesta permesso notifiche:', err);
     return {
       ok: false,
       status: currentState.status,
-      message: 'Impossibile aggiornare lo stato delle notifiche. Riprova.'
+      message: 'Impossibile richiedere il permesso notifiche su questo dispositivo.'
+    };
+  }
+}
+
+/**
+ * Invia una notifica sul dispositivo corrente (via Service Worker o Notification API).
+ *
+ * @param {{ title: string, body: string, tag?: string }} payload
+ * @returns {Promise<{ ok: boolean, message?: string }>}
+ */
+export async function sendDeviceNotification({
+  title,
+  body,
+  tag = 'turni-idrici-raffadali'
+} = {}) {
+  if (typeof Notification === 'undefined') {
+    return {
+      ok: false,
+      message: 'Questo browser non supporta le notifiche.'
+    };
+  }
+
+  if (Notification.permission !== 'granted') {
+    return {
+      ok: false,
+      message: 'Attiva prima il permesso notifiche su questo dispositivo.'
+    };
+  }
+
+  const options = {
+    body: body || '',
+    icon: './assets/icons/icon-192.png',
+    badge: './assets/icons/icon-192.png',
+    tag,
+    renotify: true,
+    data: { url: './' }
+  };
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration('./');
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title || 'Turni Idrici Raffadali', options);
+        return { ok: true };
+      }
+    }
+
+    // Fallback diretto se il Service Worker non è ancora attivo
+    new Notification(title || 'Turni Idrici Raffadali', options);
+    return { ok: true };
+  } catch (err) {
+    console.warn('[Push] Errore invio notifica sul dispositivo:', err);
+    return {
+      ok: false,
+      message: 'Impossibile inviare la notifica in questo momento.'
     };
   }
 }
