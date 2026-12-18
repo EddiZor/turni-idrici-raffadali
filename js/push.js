@@ -8,7 +8,7 @@
  *   e abilita comunque la richiesta permessi e l'invio notifiche tramite Web Notifications API + Service Worker.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js?v=18';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=19';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 

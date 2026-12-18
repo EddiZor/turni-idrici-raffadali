@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=18';
+} from './config.js?v=19';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=18';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=18';
-import { getMockScheduleData } from './mock-data.js?v=18';
-import { buildSearchIndex, searchZones } from './search.js?v=18';
-import { initSingleInstanceGuard } from './single-instance.js?v=18';
+} from './i18n.js?v=19';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=19';
+import { getMockScheduleData } from './mock-data.js?v=19';
+import { buildSearchIndex, searchZones } from './search.js?v=19';
+import { initSingleInstanceGuard } from './single-instance.js?v=19';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=18';
+} from './geolocation.js?v=19';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -43,7 +43,7 @@ import {
   sendDeviceNotification,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=18';
+} from './push.js?v=19';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -724,7 +724,7 @@ function applyStaticTranslations() {
     dom.aboutIndependenceNotice.innerHTML = t('independenceDisclaimerHtml');
   }
   if (dom.appVersionHeading) dom.appVersionHeading.textContent = t('versionCardTitle');
-  if (dom.appVersionBadge) dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
+  if (dom.appVersionBadge) dom.appVersionBadge.textContent = formatDisplayVersion();
   if (dom.settingsPwaMeta) dom.settingsPwaMeta.textContent = t('footerMeta');
   if (dom.updateDismissBtn) dom.updateDismissBtn.setAttribute('aria-label', t('updateDismissAria'));
   renderInstallStatusUI();
@@ -946,6 +946,19 @@ async function handleShareApp() {
 
 const UPDATE_CHECK_THROTTLE_MS = 15 * 60 * 1000;
 
+/**
+ * Formatta la versione mostrata all'utente: finché la release è in beta,
+ * accoda automaticamente il numero di beta/build (es. "V1.0.0 beta 19").
+ */
+function formatDisplayVersion(version = CONFIG.APP_VERSION, build = CONFIG.APP_BUILD) {
+  const base = String(version || '').trim();
+  const buildNum = Number(build || 0);
+  if (buildNum > 0 && /\bbeta\b/i.test(base) && !/\bbeta\s+\d+/i.test(base)) {
+    return `${base} ${buildNum}`;
+  }
+  return base;
+}
+
 function initServiceWorkerUpdateWatch() {
   if (!('serviceWorker' in navigator)) return;
 
@@ -1022,15 +1035,18 @@ async function checkForAppUpdate({ manual = false, ignoreThrottle = false } = {}
       remoteVersion !== '' && remoteVersion !== CONFIG.APP_VERSION && remoteBuild >= CONFIG.APP_BUILD;
 
     if (hasNewerBuild || hasDifferentVersion || prevStatus === 'available') {
+      const formattedRemote = remoteVersion
+        ? formatDisplayVersion(remoteVersion, remoteBuild)
+        : appState.update.latestVersion;
       appState.update.status = 'available';
-      appState.update.latestVersion = remoteVersion || appState.update.latestVersion;
+      appState.update.latestVersion = formattedRemote || appState.update.latestVersion;
       appState.update.latestNotes = remote?.notes || null;
       appState.update.bannerDismissed = false;
       renderAppVersionUI();
       if (manual) {
         showToast(
           t('toastUpdateFound', {
-            version: appState.update.latestVersion || CONFIG.APP_VERSION
+            version: appState.update.latestVersion || formatDisplayVersion()
           })
         );
       }
@@ -1048,7 +1064,7 @@ async function checkForAppUpdate({ manual = false, ignoreThrottle = false } = {}
           .then((reg) => reg && reg.update())
           .catch(() => {});
       }
-      showToast(t('toastUpToDate', { version: CONFIG.APP_VERSION }));
+      showToast(t('toastUpToDate', { version: formatDisplayVersion() }));
     }
   } catch {
     appState.update.status = prevStatus === 'available' ? 'available' : 'offline';
@@ -1122,8 +1138,10 @@ function renderAppVersionUI() {
   // Card versione nelle Impostazioni
   if (!dom.appVersionDesc || !dom.checkUpdatesBtn) return;
 
+  const currentDisplayVersion = formatDisplayVersion();
+
   if (dom.appVersionBadge) {
-    dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
+    dom.appVersionBadge.textContent = currentDisplayVersion;
   }
 
   if (status === 'checking') {
@@ -1149,7 +1167,7 @@ function renderAppVersionUI() {
     if (dom.settingsUpdateApplyBtn) dom.settingsUpdateApplyBtn.hidden = true;
   } else {
     dom.appVersionDesc.textContent = t('versionUpToDate', {
-      version: CONFIG.APP_VERSION
+      version: currentDisplayVersion
     });
     dom.checkUpdatesBtn.disabled = false;
     dom.checkUpdatesBtn.textContent = t('versionCheckBtn');

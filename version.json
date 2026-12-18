@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 18,
+  "build": 19,
   "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Geolocalizzazione spostata nelle Impostazioni tra WhatsApp e Notifiche turni, con nuova spunta per avviso automatico nel giorno di erogazione.",
-    "en": "Moved Geolocation into Settings between WhatsApp and Schedule Notifications, with a new checkbox for automatic water delivery day alerts."
+    "it": "Mostrato il numero di beta accanto alla versione dell’app nelle Impostazioni.",
+    "en": "Displayed the beta build number next to the app version in Settings."
   }
 }
