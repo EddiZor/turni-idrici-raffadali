@@ -9,7 +9,7 @@
  * - Se l'utente è fuori area, segnala l'avviso senza alterare ricerca o preferiti.
  */
 
-import { CONFIG } from './config.js?v=17';
+import { CONFIG } from './config.js?v=18';
 
 const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
 const GEO_POSITION_TIMEOUT_MS = 12000;

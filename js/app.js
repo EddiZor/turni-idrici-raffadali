@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=17';
+} from './config.js?v=18';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,17 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=17';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=17';
-import { getMockScheduleData } from './mock-data.js?v=17';
-import { buildSearchIndex, searchZones } from './search.js?v=17';
-import { initSingleInstanceGuard } from './single-instance.js?v=17';
+} from './i18n.js?v=18';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=18';
+import { getMockScheduleData } from './mock-data.js?v=18';
+import { buildSearchIndex, searchZones } from './search.js?v=18';
+import { initSingleInstanceGuard } from './single-instance.js?v=18';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=17';
+} from './geolocation.js?v=18';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -43,7 +43,7 @@ import {
   sendDeviceNotification,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=17';
+} from './push.js?v=18';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -77,6 +77,7 @@ const appState = {
   hideSuggestionsForQuery: '',
   deferredInstallPrompt: null,
   isRefreshing: false,
+  deliveryDayAlertEnabled: false,
   geo: {
     supported: false,
     enabled: false,
@@ -147,6 +148,7 @@ function bootActiveApp() {
 
   appState.hasBooted = true;
   appState.favorites = loadFavorites();
+  appState.deliveryDayAlertEnabled = loadDeliveryDayAlertEnabled();
   appState.activeView = appState.favorites.length > 0 ? 'favorites' : 'all';
 
   bindEvents();
@@ -158,6 +160,8 @@ function bootActiveApp() {
   initPushAndServiceWorker({
     onStatusChange: renderPushControls,
     initialTagKeys: getFavoriteTagKeys()
+  }).then(() => {
+    checkAndSendDeliveryDayNotifications();
   });
 
   // Controllo aggiornamenti app in background (non blocca l'avvio)
@@ -200,15 +204,6 @@ function cacheDomElements() {
   dom.iosBannerText = document.getElementById('ios-banner-text');
   dom.iosBannerClose = document.getElementById('ios-banner-close');
 
-  // Geolocalizzazione (Home Page)
-  dom.geoCard = document.getElementById('geo-card');
-  dom.geoHeading = document.getElementById('geo-heading');
-  dom.geoStatusBadge = document.getElementById('geo-status-badge');
-  dom.geoDescription = document.getElementById('geo-description');
-  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
-  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
-  dom.geoResult = document.getElementById('geo-result');
-
   dom.viewSwitcher = document.getElementById('view-switcher');
   dom.tabFavoritesBtn = document.getElementById('tab-favorites-btn');
   dom.tabFavoritesLabel = document.getElementById('tab-favorites-label');
@@ -246,12 +241,23 @@ function cacheDomElements() {
   dom.shareWhatsappBtn = document.getElementById('share-whatsapp-btn');
   dom.shareWhatsappLabel = document.getElementById('share-whatsapp-label');
 
+  dom.geoCard = document.getElementById('geo-card');
+  dom.geoHeading = document.getElementById('geo-heading');
+  dom.geoStatusBadge = document.getElementById('geo-status-badge');
+  dom.geoDescription = document.getElementById('geo-description');
+  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
+  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
+  dom.geoResult = document.getElementById('geo-result');
+
   dom.pushCard = document.getElementById('push-card');
   dom.pushHeading = document.getElementById('push-heading');
   dom.pushStatusBadge = document.getElementById('push-status-badge');
   dom.pushDescription = document.getElementById('push-description');
   dom.pushToggleBtn = document.getElementById('push-toggle-btn');
   dom.pushTestBtn = document.getElementById('push-test-btn');
+  dom.pushDeliveryDayCheckbox = document.getElementById('push-delivery-day-checkbox');
+  dom.pushDeliveryDayLabel = document.getElementById('push-delivery-day-label');
+  dom.pushDeliveryDayDesc = document.getElementById('push-delivery-day-desc');
   dom.pushDeniedGuide = document.getElementById('push-denied-guide');
   dom.pushDeniedTitle = document.getElementById('push-denied-title');
   dom.pushDeniedStep1 = document.getElementById('push-denied-step1');
@@ -414,6 +420,9 @@ function bindEvents() {
   if (dom.pushTestBtn) {
     dom.pushTestBtn.addEventListener('click', handlePushTestSend);
   }
+  if (dom.pushDeliveryDayCheckbox) {
+    dom.pushDeliveryDayCheckbox.addEventListener('change', handleDeliveryDayAlertToggle);
+  }
 
   if (dom.geoToggleBtn) {
     dom.geoToggleBtn.addEventListener('click', handleGeoToggle);
@@ -545,6 +554,7 @@ function bindEvents() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       checkForAppUpdate({ manual: false });
+      checkAndSendDeliveryDayNotifications();
     }
   });
 
@@ -681,6 +691,7 @@ function applyStaticTranslations() {
 
   if (dom.pushHeading) dom.pushHeading.textContent = t('pushTitle');
   if (dom.pushTestBtn) dom.pushTestBtn.textContent = t('pushBtnTest');
+  if (dom.pushDeliveryDayLabel) dom.pushDeliveryDayLabel.textContent = t('pushDeliveryDayLabel');
   if (dom.pushDeniedTitle) dom.pushDeniedTitle.textContent = t('pushDeniedGuideTitle');
   if (dom.pushDeniedStep1) dom.pushDeniedStep1.textContent = t('pushDeniedStep1');
   if (dom.pushDeniedStep2) dom.pushDeniedStep2.innerHTML = t('pushDeniedStep2Html');
@@ -723,6 +734,7 @@ function applyStaticTranslations() {
 function openSettingsModal() {
   if (!dom.settingsModal) return;
   appState.settingsOpen = true;
+  renderGeolocationUI();
   renderPushControls(getPushState());
   renderInstallStatusUI();
   renderSheetStatusCard();
@@ -1178,6 +1190,7 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
         renderStatusBanner('demo');
         renderSheetRecoveryPanel();
         renderSheetStatusCard();
+        checkAndSendDeliveryDayNotifications();
         if (forceRefresh) {
           showToast(t('toastDemoRefreshed'));
         }
@@ -1246,6 +1259,7 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
     if (previousCached && !previousCached.isDemo) {
       notifyFavoriteScheduleChanges(previousCached, data);
     }
+    checkAndSendDeliveryDayNotifications();
 
     if (forceRefresh) {
       showToast(t('toastLiveRefreshed'));
@@ -1263,6 +1277,7 @@ async function loadScheduleData({ forceRefresh = false } = {}) {
       renderStatusBanner('offline', appState.cachedAt);
       renderSheetRecoveryPanel();
       renderSheetStatusCard();
+      checkAndSendDeliveryDayNotifications();
       if (forceRefresh) {
         showToast(t('toastOfflineFallback'));
       }
@@ -1386,6 +1401,9 @@ async function toggleFavoriteZone(zoneId) {
   }
 
   await syncZoneTags(getFavoriteTagKeys());
+  if (index === -1) {
+    checkAndSendDeliveryDayNotifications();
+  }
 }
 
 async function resetFavoriteZones() {
@@ -1473,9 +1491,156 @@ async function handlePushToggle() {
   const result = await togglePushNotifications(getFavoriteTagKeys());
   dom.pushToggleBtn.disabled = false;
 
-  renderPushControls(getPushState());
+  const state = getPushState();
+  renderPushControls(state);
   if (result && result.message) {
     showToast(result.message);
+  }
+  if (state.subscribed) {
+    checkAndSendDeliveryDayNotifications();
+  }
+}
+
+function loadDeliveryDayAlertEnabled() {
+  try {
+    return localStorage.getItem(CONFIG.STORAGE_KEYS.DELIVERY_DAY_ALERT) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveDeliveryDayAlertEnabled(enabled) {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.DELIVERY_DAY_ALERT, enabled ? '1' : '0');
+  } catch {
+    // Ignora errori localStorage
+  }
+}
+
+function getTodayDateKey(dateObj = getTodayStart()) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function loadDeliveryDaySentLog(todayKey) {
+  try {
+    const raw = localStorage.getItem(CONFIG.STORAGE_KEYS.DELIVERY_DAY_SENT_LOG);
+    const parsed = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    const pruned = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k.startsWith(`${todayKey}|`) && v) {
+        pruned[k] = true;
+      }
+    }
+    return pruned;
+  } catch {
+    return {};
+  }
+}
+
+function saveDeliveryDaySentLog(logObj) {
+  try {
+    localStorage.setItem(CONFIG.STORAGE_KEYS.DELIVERY_DAY_SENT_LOG, JSON.stringify(logObj));
+  } catch {
+    // Ignora errori localStorage
+  }
+}
+
+async function handleDeliveryDayAlertToggle() {
+  if (!dom.pushDeliveryDayCheckbox) return;
+  const wantsEnabled = dom.pushDeliveryDayCheckbox.checked;
+
+  if (!wantsEnabled) {
+    appState.deliveryDayAlertEnabled = false;
+    saveDeliveryDayAlertEnabled(false);
+    renderPushControls(getPushState());
+    showToast(t('toastDeliveryDayDisabled'));
+    return;
+  }
+
+  let state = getPushState();
+  if (!state.subscribed) {
+    dom.pushDeliveryDayCheckbox.disabled = true;
+    const result = await togglePushNotifications(getFavoriteTagKeys());
+    dom.pushDeliveryDayCheckbox.disabled = false;
+    state = getPushState();
+
+    if (!state.subscribed) {
+      appState.deliveryDayAlertEnabled = false;
+      saveDeliveryDayAlertEnabled(false);
+      dom.pushDeliveryDayCheckbox.checked = false;
+      renderPushControls(state);
+      if (result && result.message) {
+        showToast(result.message);
+      }
+      return;
+    }
+  }
+
+  appState.deliveryDayAlertEnabled = true;
+  saveDeliveryDayAlertEnabled(true);
+  renderPushControls(state);
+
+  if (appState.favorites.length === 0) {
+    showToast(t('toastDeliveryDayNeedFav'));
+    return;
+  }
+
+  showToast(t('toastDeliveryDayEnabled'));
+  await checkAndSendDeliveryDayNotifications();
+}
+
+async function checkAndSendDeliveryDayNotifications() {
+  if (!appState.deliveryDayAlertEnabled) return;
+  const pushState = getPushState();
+  if (!pushState.subscribed) return;
+  if (appState.favorites.length === 0 || !appState.schedule?.zones?.length) return;
+
+  const todayStart = getTodayStart();
+  const todayKey = getTodayDateKey(todayStart);
+  const sentLog = loadDeliveryDaySentLog(todayKey);
+  const zoneMap = new Map(appState.schedule.zones.map((z) => [z.id, z]));
+  let updatedLog = false;
+
+  for (const favId of appState.favorites) {
+    const zone = zoneMap.get(favId);
+    if (!zone || !Array.isArray(zone.shifts)) continue;
+
+    for (const shift of zone.shifts) {
+      const parsed = parseItalianDateLabel(shift.date);
+      if (!parsed || parsed.getTime() !== todayStart.getTime()) continue;
+
+      const shiftSig = shift.rawValue || shift.timeFormatted || shift.type;
+      const dedupeKey = `${todayKey}|${zone.id}|${shiftSig}`;
+      if (sentLog[dedupeKey]) continue;
+
+      const localizedDate = localizeDateLabel(shift.date);
+      const body =
+        shift.type === 'notice'
+          ? t('pushDeliveryDayBodyNotice', { date: localizedDate, notice: shift.rawValue })
+          : t('pushDeliveryDayBodyTime', {
+              date: localizedDate,
+              time: shift.timeFormatted || shift.rawValue
+            });
+
+      const res = await sendDeviceNotification({
+        title: t('pushDeliveryDayTitle', { zone: zone.name }),
+        body,
+        tag: `turni-idrici-delivery-${todayKey}-${zone.id}`
+      });
+
+      if (res.ok) {
+        sentLog[dedupeKey] = true;
+        updatedLog = true;
+      }
+    }
+  }
+
+  if (updatedLog) {
+    saveDeliveryDaySentLog(sentLog);
   }
 }
 
@@ -1563,6 +1728,21 @@ function renderPushControls(state) {
     dom.pushTestBtn.textContent = t('pushBtnTest');
   }
 
+  if (dom.pushDeliveryDayCheckbox) {
+    const isUnsupported = state.status === 'unsupported' || state.status === 'loading';
+    dom.pushDeliveryDayCheckbox.checked = appState.deliveryDayAlertEnabled && state.subscribed;
+    dom.pushDeliveryDayCheckbox.disabled = isUnsupported;
+  }
+
+  if (dom.pushDeliveryDayLabel) {
+    dom.pushDeliveryDayLabel.textContent = t('pushDeliveryDayLabel');
+  }
+
+  if (dom.pushDeliveryDayDesc) {
+    dom.pushDeliveryDayDesc.textContent =
+      appState.favorites.length > 0 ? t('pushDeliveryDayDesc') : t('pushDeliveryDayDescNoFav');
+  }
+
   switch (state.status) {
     case 'active': {
       const count = appState.favorites.length;
@@ -1630,7 +1810,7 @@ function renderPushControls(state) {
 }
 
 /* ============================================================================
- * GEOLOCALIZZAZIONE OPZIONALE (HOME PAGE, DISATTIVATA DI DEFAULT)
+ * GEOLOCALIZZAZIONE OPZIONALE (IN IMPOSTAZIONI, DISATTIVATA DI DEFAULT)
  * ========================================================================== */
 
 function initGeolocationUI() {

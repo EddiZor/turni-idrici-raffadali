@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=17';
+import { CONFIG } from './config.js?v=18';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -16,7 +16,7 @@ const TRANSLATIONS = {
     installApp: 'Installa App',
     refreshAria: 'Aggiorna turni dal foglio ufficiale',
     refreshTitle: 'Aggiorna turni',
-    settingsAria: 'Apri impostazioni (notifiche, condivisione, informazioni)',
+    settingsAria: 'Apri impostazioni (condivisione, GPS, notifiche, informazioni)',
     settingsTitle: 'Impostazioni',
     langSwitchAria: 'Passa alla lingua inglese',
     langSwitchTitle: 'Cambia lingua (IT / EN)',
@@ -105,7 +105,7 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Impostazioni',
-    settingsSubtitle: 'Gestisci notifiche, condivisione, installazione, stato del foglio Google e informazioni sull’app.',
+    settingsSubtitle: 'Gestisci condivisione, GPS, notifiche, installazione, stato del foglio Google e informazioni sull’app.',
     settingsCloseBtn: 'Chiudi',
     settingsCloseAria: 'Chiudi impostazioni',
 
@@ -152,6 +152,17 @@ const TRANSLATIONS = {
     pushTestBodyNoFav: 'Le notifiche sono attive su questo dispositivo! Segui la tua zona nella home per ricevere gli avvisi mirati.',
     pushChangeTitle: 'Aggiornamento turni — {zone}',
     pushChangeBody: 'Nuovo orario o variazione rilevata: {detail}.',
+    pushDeliveryDayLabel: 'Avvisami il giorno previsto di erogazione',
+    pushDeliveryDayDesc:
+      'Invia automaticamente una notifica sul dispositivo nel giorno in cui è prevista l’erogazione per la tua zona seguita.',
+    pushDeliveryDayDescNoFav:
+      'Segui prima almeno una tua zona nella home per ricevere la notifica nel giorno previsto di erogazione.',
+    pushDeliveryDayTitle: 'Erogazione idrica oggi — {zone}',
+    pushDeliveryDayBodyTime: 'Oggi ({date}) erogazione prevista dalle ore {time}.',
+    pushDeliveryDayBodyNotice: 'Avviso per oggi ({date}): {notice}',
+    toastDeliveryDayEnabled: 'Avviso nel giorno di erogazione attivato.',
+    toastDeliveryDayDisabled: 'Avviso nel giorno di erogazione disattivato.',
+    toastDeliveryDayNeedFav: 'Opzione salvata: seleziona la tua zona nella home per ricevere l’avviso nel giorno di erogazione.',
     toastPushTestSent: 'Notifica di prova inviata!',
 
     // Geolocation
@@ -270,7 +281,7 @@ const TRANSLATIONS = {
       'Sviluppata da <strong>EddiZor</strong> come progetto indipendente e gratuito per facilitare la consultazione dei turni idrici.',
     aboutPerm1: 'Nessun permesso richiesto automaticamente all’apertura dell’app.',
     aboutPerm2:
-      'Nessun tracciamento e nessun accesso a contatti o file; la geolocalizzazione GPS nella home è facoltativa e si attiva solo su tuo clic.',
+      'Nessun tracciamento e nessun accesso a contatti o file; la geolocalizzazione GPS è facoltativa e si attiva solo su tuo clic nelle Impostazioni.',
     aboutPerm3:
       'Le notifiche vengono richieste solo su tuo clic esplicito nelle Impostazioni; le zone preferite restano salvate esclusivamente sul tuo dispositivo.',
     independenceDisclaimerHtml:
@@ -318,7 +329,7 @@ const TRANSLATIONS = {
     installApp: 'Install App',
     refreshAria: 'Refresh schedule from official Google Sheet',
     refreshTitle: 'Refresh schedule',
-    settingsAria: 'Open settings (notifications, sharing, about)',
+    settingsAria: 'Open settings (sharing, GPS, notifications, about)',
     settingsTitle: 'Settings',
     langSwitchAria: 'Switch language to Italian',
     langSwitchTitle: 'Switch language (IT / EN)',
@@ -407,7 +418,7 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Settings',
-    settingsSubtitle: 'Manage notifications, sharing, app installation, Google Sheet status, and app info.',
+    settingsSubtitle: 'Manage sharing, GPS, notifications, app installation, Google Sheet status, and app info.',
     settingsCloseBtn: 'Close',
     settingsCloseAria: 'Close settings',
 
@@ -454,6 +465,17 @@ const TRANSLATIONS = {
     pushTestBodyNoFav: 'Notifications are active on this device! Follow your zone on the home page for targeted alerts.',
     pushChangeTitle: 'Schedule updated — {zone}',
     pushChangeBody: 'New delivery time or notice detected: {detail}.',
+    pushDeliveryDayLabel: 'Alert me on water delivery day',
+    pushDeliveryDayDesc:
+      'Automatically sends a device notification on the day water delivery is scheduled for your followed zone.',
+    pushDeliveryDayDescNoFav:
+      'Follow at least one zone on the home page first to receive alerts on your scheduled delivery day.',
+    pushDeliveryDayTitle: 'Water delivery today — {zone}',
+    pushDeliveryDayBodyTime: 'Today ({date}) water delivery is scheduled at {time}.',
+    pushDeliveryDayBodyNotice: 'Notice for today ({date}): {notice}',
+    toastDeliveryDayEnabled: 'Delivery-day alert enabled.',
+    toastDeliveryDayDisabled: 'Delivery-day alert disabled.',
+    toastDeliveryDayNeedFav: 'Preference saved: follow your zone on the home page to receive delivery-day alerts.',
     toastPushTestSent: 'Test notification sent!',
 
     // Geolocation
@@ -572,7 +594,7 @@ const TRANSLATIONS = {
       'Developed by <strong>EddiZor</strong> as an independent, free project to make checking water delivery schedules easier.',
     aboutPerm1: 'No permissions are ever requested automatically when opening the app.',
     aboutPerm2:
-      'No tracking and no access to contacts or files; GPS geolocation on the home page is optional and activates only on your click.',
+      'No tracking and no access to contacts or files; GPS geolocation is optional and activates only on your click in Settings.',
     aboutPerm3:
       'Notifications are requested only upon your explicit click in Settings; your favorite zones stay saved locally on your device only.',
     independenceDisclaimerHtml:

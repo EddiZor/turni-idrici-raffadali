@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 17,
+  "build": 18,
   "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Ripristinata la geolocalizzazione opzionale nella home page e l’attivazione/invio notifiche nelle Impostazioni.",
-    "en": "Restored optional GPS geolocation on the home page and notification activation/sending in Settings."
+    "it": "Geolocalizzazione spostata nelle Impostazioni tra WhatsApp e Notifiche turni, con nuova spunta per avviso automatico nel giorno di erogazione.",
+    "en": "Moved Geolocation into Settings between WhatsApp and Schedule Notifications, with a new checkbox for automatic water delivery day alerts."
   }
 }

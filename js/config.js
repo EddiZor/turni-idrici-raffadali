@@ -13,7 +13,7 @@
 export const CONFIG = {
   // Versione corrente dell'applicazione (aggiornare insieme a version.json per notificare gli utenti)
   APP_VERSION: 'V1.0.0 beta',
-  APP_BUILD: 17,
+  APP_BUILD: 18,
 
   // 1) Foglio Google ufficiale del Comune di Raffadali (lettura diretta in sola lettura)
   SHEET_ID: '1EhVEtCPX6jFugsME1Qjmb-HEdUmLeb3Y2y428Q7hy1Y',
@@ -50,6 +50,8 @@ export const CONFIG = {
     IOS_BANNER_DISMISSED: 'tir_ios_banner_dismissed_v1',
     SYNCED_TAGS: 'tir_onesignal_synced_tags_v1',
     LOCAL_PUSH_ENABLED: 'tir_local_push_enabled_v1',
+    DELIVERY_DAY_ALERT: 'tir_delivery_day_alert_v1',
+    DELIVERY_DAY_SENT_LOG: 'tir_delivery_day_sent_v1',
     GEO_ENABLED: 'tir_geo_enabled_v1',
     SINGLE_INSTANCE: 'tir_active_instance_v1'
   }
