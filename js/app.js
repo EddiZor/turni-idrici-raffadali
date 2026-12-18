@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=14';
+} from './config.js?v=15';
 import {
   getLang,
   loadSavedLang,
@@ -24,11 +24,11 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=14';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=14';
-import { getMockScheduleData } from './mock-data.js?v=14';
-import { buildSearchIndex, searchZones } from './search.js?v=14';
-import { initSingleInstanceGuard } from './single-instance.js?v=14';
+} from './i18n.js?v=15';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=15';
+import { getMockScheduleData } from './mock-data.js?v=15';
+import { buildSearchIndex, searchZones } from './search.js?v=15';
+import { initSingleInstanceGuard } from './single-instance.js?v=15';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -36,7 +36,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=14';
+} from './push.js?v=15';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -212,19 +212,16 @@ function cacheDomElements() {
   dom.searchSuggestions = document.getElementById('search-suggestions');
   dom.zonesContainer = document.getElementById('zones-container');
 
-  dom.footerWhatsappBtn = document.getElementById('footer-whatsapp-btn');
-  dom.footerWhatsappLabel = document.getElementById('footer-whatsapp-label');
-  dom.footerNote = document.getElementById('footer-note');
-  dom.officialSheetLink = document.getElementById('official-sheet-link');
-  dom.footerMeta = document.getElementById('footer-meta');
-  dom.footerVersion = document.getElementById('footer-version');
-  dom.footerDisclaimer = document.getElementById('footer-disclaimer');
-
   // Modale Impostazioni
   dom.settingsModal = document.getElementById('settings-modal');
   dom.settingsHeading = document.getElementById('settings-heading');
   dom.settingsSubtitle = document.getElementById('settings-subtitle');
   dom.settingsCloseBtn = document.getElementById('settings-close-btn');
+
+  dom.whatsappCardHeading = document.getElementById('whatsapp-card-heading');
+  dom.whatsappCardDesc = document.getElementById('whatsapp-card-desc');
+  dom.shareWhatsappBtn = document.getElementById('share-whatsapp-btn');
+  dom.shareWhatsappLabel = document.getElementById('share-whatsapp-label');
 
   dom.pushCard = document.getElementById('push-card');
   dom.pushHeading = document.getElementById('push-heading');
@@ -247,13 +244,13 @@ function cacheDomElements() {
   dom.sheetStatusHeading = document.getElementById('sheet-status-heading');
   dom.sheetStatusBadge = document.getElementById('sheet-status-badge');
   dom.sheetStatusDesc = document.getElementById('sheet-status-desc');
+  dom.settingsSheetNote = document.getElementById('settings-sheet-note');
+  dom.officialSheetLink = document.getElementById('official-sheet-link');
   dom.sheetRetryBtn = document.getElementById('sheet-retry-btn');
   dom.sheetSettingsRecovery = document.getElementById('sheet-settings-recovery');
 
   dom.shareQrHeading = document.getElementById('share-qr-heading');
   dom.shareQrDesc = document.getElementById('share-qr-desc');
-  dom.shareWhatsappBtn = document.getElementById('share-whatsapp-btn');
-  dom.shareWhatsappLabel = document.getElementById('share-whatsapp-label');
   dom.shareAppBtn = document.getElementById('share-app-btn');
   dom.downloadQrBtn = document.getElementById('download-qr-btn');
 
@@ -267,6 +264,7 @@ function cacheDomElements() {
   dom.appVersionHeading = document.getElementById('app-version-heading');
   dom.appVersionBadge = document.getElementById('app-version-badge');
   dom.appVersionDesc = document.getElementById('app-version-desc');
+  dom.settingsPwaMeta = document.getElementById('settings-pwa-meta');
   dom.settingsUpdateApplyBtn = document.getElementById('settings-update-apply-btn');
   dom.checkUpdatesBtn = document.getElementById('check-updates-btn');
 
@@ -620,13 +618,6 @@ function applyStaticTranslations() {
   if (dom.searchHint) dom.searchHint.innerHTML = t('searchHintHtml');
 
   const whatsappHref = buildWhatsappShareUrl();
-  if (dom.footerWhatsappBtn) dom.footerWhatsappBtn.href = whatsappHref;
-  if (dom.footerWhatsappLabel) dom.footerWhatsappLabel.textContent = t('shareWhatsappBtn');
-  if (dom.footerNote) dom.footerNote.textContent = t('footerNote');
-  if (dom.officialSheetLink) dom.officialSheetLink.textContent = t('footerOfficialLink');
-  if (dom.footerMeta) dom.footerMeta.textContent = t('footerMeta');
-  if (dom.footerVersion) dom.footerVersion.textContent = CONFIG.APP_VERSION;
-  if (dom.footerDisclaimer) dom.footerDisclaimer.innerHTML = t('independenceDisclaimerHtml');
 
   // Impostazioni
   if (dom.settingsHeading) dom.settingsHeading.textContent = t('settingsHeading');
@@ -635,6 +626,11 @@ function applyStaticTranslations() {
     dom.settingsCloseBtn.textContent = t('settingsCloseBtn');
     dom.settingsCloseBtn.setAttribute('aria-label', t('settingsCloseAria'));
   }
+  if (dom.whatsappCardHeading) dom.whatsappCardHeading.textContent = t('shareWhatsappBtn');
+  if (dom.whatsappCardDesc) dom.whatsappCardDesc.textContent = t('shareWhatsappCardDesc');
+  if (dom.shareWhatsappBtn) dom.shareWhatsappBtn.href = whatsappHref;
+  if (dom.shareWhatsappLabel) dom.shareWhatsappLabel.textContent = t('shareWhatsappBtn');
+
   if (dom.pushHeading) dom.pushHeading.textContent = t('pushTitle');
   if (dom.pushDeniedTitle) dom.pushDeniedTitle.textContent = t('pushDeniedGuideTitle');
   if (dom.pushDeniedStep1) dom.pushDeniedStep1.textContent = t('pushDeniedStep1');
@@ -645,10 +641,16 @@ function applyStaticTranslations() {
   if (dom.settingsInstallBtn) dom.settingsInstallBtn.textContent = t('installApp');
   if (dom.sheetStatusHeading) dom.sheetStatusHeading.textContent = t('sheetStatusTitle');
   if (dom.sheetRetryBtn) dom.sheetRetryBtn.textContent = t('sheetRetryBtn');
+  if (dom.settingsSheetNote) {
+    const linkEl = dom.officialSheetLink;
+    dom.settingsSheetNote.textContent = `${t('footerNote')} `;
+    if (linkEl) {
+      linkEl.textContent = t('footerOfficialLink');
+      dom.settingsSheetNote.appendChild(linkEl);
+    }
+  }
   if (dom.shareQrHeading) dom.shareQrHeading.textContent = t('shareCardTitle');
   if (dom.shareQrDesc) dom.shareQrDesc.textContent = t('shareCardDesc');
-  if (dom.shareWhatsappBtn) dom.shareWhatsappBtn.href = whatsappHref;
-  if (dom.shareWhatsappLabel) dom.shareWhatsappLabel.textContent = t('shareWhatsappBtn');
   if (dom.shareAppBtn) dom.shareAppBtn.textContent = t('shareLinkBtn');
   if (dom.downloadQrBtn) dom.downloadQrBtn.textContent = t('shareDownloadQrBtn');
   if (dom.aboutDevHeading) dom.aboutDevHeading.textContent = t('aboutHeading');
@@ -661,6 +663,7 @@ function applyStaticTranslations() {
   }
   if (dom.appVersionHeading) dom.appVersionHeading.textContent = t('versionCardTitle');
   if (dom.appVersionBadge) dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
+  if (dom.settingsPwaMeta) dom.settingsPwaMeta.textContent = t('footerMeta');
   if (dom.updateDismissBtn) dom.updateDismissBtn.setAttribute('aria-label', t('updateDismissAria'));
   renderInstallStatusUI();
   renderAppVersionUI();

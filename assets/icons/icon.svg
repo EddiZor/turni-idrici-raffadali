@@ -36,4 +36,34 @@
     d="M214 274 C210 296 218 322 238 334 C226 318 225 294 232 270 C236 256 244 238 252 222 C233 240 218 258 214 274 Z"
     fill="url(#shine-grad)"
   />
+
+  <!-- Scritta diagonale sottile RAFFADALI (da basso-sinistra ad alto-destra, dentro la safe-zone) -->
+  <g transform="rotate(-45 256 256)">
+    <!-- Leggero alone scuro sottostante per garantire leggibilità anche sopra la goccia chiara -->
+    <text
+      x="256"
+      y="270"
+      text-anchor="middle"
+      font-family="Segoe UI Light, Segoe UI, Arial, sans-serif"
+      font-size="42"
+      font-weight="300"
+      letter-spacing="10"
+      fill="none"
+      stroke="#061018"
+      stroke-opacity="0.78"
+      stroke-width="7"
+      stroke-linejoin="round"
+    >RAFFADALI</text>
+    <text
+      x="256"
+      y="270"
+      text-anchor="middle"
+      font-family="Segoe UI Light, Segoe UI, Arial, sans-serif"
+      font-size="42"
+      font-weight="300"
+      letter-spacing="10"
+      fill="#f8fafc"
+      fill-opacity="0.96"
+    >RAFFADALI</text>
+  </g>
 </svg>

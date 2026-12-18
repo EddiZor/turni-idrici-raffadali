@@ -1708,6 +1708,30 @@ body.is-modal-open {
   box-shadow: var(--shadow-card);
 }
 
+.whatsapp-card {
+  background: var(--bg-surface);
+  border: 1px solid color-mix(in srgb, var(--whatsapp) 42%, var(--border-subtle));
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.whatsapp-card__icon {
+  color: var(--whatsapp);
+  fill: currentColor;
+  stroke: none;
+}
+
+.sheet-card__source-note {
+  margin: 0.42rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .sheet-card__row {
   display: flex;
   align-items: center;
@@ -2266,6 +2290,7 @@ body.is-modal-open {
   .onboarding-card__actions .btn,
   .push-card__row .btn,
   .sheet-card__row .btn,
+  .whatsapp-card .btn,
   .geo-card__actions,
   .geo-card__actions .btn {
     width: 100%;

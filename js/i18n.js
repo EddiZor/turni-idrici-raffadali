@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=14';
+import { CONFIG } from './config.js?v=15';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -244,6 +244,8 @@ const TRANSLATIONS = {
     shareCardDesc:
       'Fai inquadrare questo QR Code dalla fotocamera di un altro smartphone o tablet per aprire e installare subito l’app.',
     shareWhatsappBtn: 'Condividi su WhatsApp',
+    shareWhatsappCardDesc:
+      'Invia subito il link dell’app a familiari, amici e vicini su WhatsApp con un messaggio già pronto.',
     shareWhatsappText:
       'Turni Idrici Raffadali — Controlla subito i turni di erogazione della tua zona (app gratuita e installabile): {url}',
     shareLinkBtn: 'Condividi link',
@@ -531,6 +533,8 @@ const TRANSLATIONS = {
     shareCardDesc:
       'Let someone scan this QR Code with another smartphone or tablet camera to open and install the app right away.',
     shareWhatsappBtn: 'Share on WhatsApp',
+    shareWhatsappCardDesc:
+      'Send the app link to family, friends, and neighbors on WhatsApp with a ready-to-send message.',
     shareWhatsappText:
       'Raffadali Water Schedule — Check water delivery times for your zone in real time (free installable app): {url}',
     shareLinkBtn: 'Share link',

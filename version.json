@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 14,
+  "build": 15,
   "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Giorni di erogazione in rosso lampeggiante, condivisione WhatsApp, permessi minimi senza GPS e avviso di indipendenza.",
-    "en": "Blinking red water delivery days, WhatsApp sharing, minimal permissions without GPS, and independence notice."
+    "it": "Nuova icona con scritta diagonale RAFFADALI e schermata principale ancora più pulita (WhatsApp e avviso di indipendenza spostati in Impostazioni).",
+    "en": "New app icon with diagonal RAFFADALI lettering and cleaner home screen (WhatsApp sharing and independence notice moved into Settings)."
   }
 }

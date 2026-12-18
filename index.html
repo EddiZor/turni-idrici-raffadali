@@ -13,16 +13,16 @@
 
   <!-- PWA Manifest e icone (solo percorsi relativi per GitHub Pages) -->
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg?v=15" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png?v=15" />
 
   <!-- Supporto iOS Safari PWA (iOS 16.4+) -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Turni Idrici" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./assets/icons/icon-192.png?v=15" />
 
-  <link rel="stylesheet" href="./css/style.css?v=14" />
+  <link rel="stylesheet" href="./css/style.css?v=15" />
 </head>
 <body>
   <div class="app-shell">
@@ -31,7 +31,7 @@
       <div class="app-header__inner">
         <div class="brand">
           <img
-            src="./assets/icons/icon.svg"
+            src="./assets/icons/icon.svg?v=15"
             alt=""
             width="38"
             height="38"
@@ -333,45 +333,6 @@
         <div id="zones-container" class="cards-stack"></div>
       </section>
     </main>
-
-    <footer class="app-footer">
-      <div class="app-footer__share">
-        <a
-          id="footer-whatsapp-btn"
-          href="https://api.whatsapp.com/send?text=Turni%20Idrici%20Raffadali"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn--whatsapp btn--sm"
-        >
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12.04 2a9.94 9.94 0 0 0-8.52 15.04L2 22l5.12-1.48A9.96 9.96 0 1 0 12.04 2Zm5.82 14.08c-.25.7-1.44 1.34-2 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.25.61.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.31-.13.61.18.3.8 1.32 1.72 2.14 1.18 1.05 2.17 1.38 2.47 1.53.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.84 2.07.99.3.15.51.23.58.35.08.13.08.73-.17 1.43Z" />
-          </svg>
-          <span id="footer-whatsapp-label">Condividi su WhatsApp</span>
-        </a>
-      </div>
-
-      <p class="app-footer__note" id="footer-note">
-        Dati letti dal calendario settimanale dell’erogazione idrica di Raffadali.
-      </p>
-      <div class="app-footer__links">
-        <a
-          id="official-sheet-link"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="footer-link"
-          hidden
-        >
-          Apri foglio Google ufficiale ↗
-        </a>
-        <span class="footer-meta" id="footer-meta">PWA installabile • Funziona anche offline</span>
-        <span class="footer-version" id="footer-version">V1.0.0 beta</span>
-      </div>
-
-      <div class="disclaimer-box" id="footer-disclaimer" role="note">
-        <strong>Avviso di indipendenza:</strong> Turni Idrici Raffadali è un progetto indipendente sviluppato da <strong>EddiZor</strong> a scopo puramente informativo. Non ha alcun rapporto, affiliazione o collegamento con società o enti legati alla distribuzione dell’acqua (es. AICA) né con il Comune di Raffadali.
-      </div>
-    </footer>
   </div>
 
   <!-- Pagina / Pannello Impostazioni -->
@@ -389,7 +350,7 @@
         <div>
           <h2 id="settings-heading" class="settings-modal__title">Impostazioni</h2>
           <p id="settings-subtitle" class="settings-modal__subtitle">
-            Gestisci avvisi, installazione, condivisione, stato del foglio Google e informazioni sull’app.
+            Gestisci condivisione, avvisi, installazione, stato del foglio Google e informazioni sull’app.
           </p>
         </div>
         <button
@@ -404,6 +365,35 @@
       </header>
 
       <div class="settings-modal__body">
+        <!-- Condivisione rapida su WhatsApp (nel suo riquadro prima di Avvisi turni) -->
+        <section class="whatsapp-card" id="whatsapp-share-card" aria-labelledby="whatsapp-card-heading">
+          <div class="sheet-card__row">
+            <div class="sheet-card__info">
+              <div class="push-card__title-line">
+                <svg class="icon whatsapp-card__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12.04 2a9.94 9.94 0 0 0-8.52 15.04L2 22l5.12-1.48A9.96 9.96 0 1 0 12.04 2Zm5.82 14.08c-.25.7-1.44 1.34-2 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.25.61.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.31-.13.61.18.3.8 1.32 1.72 2.14 1.18 1.05 2.17 1.38 2.47 1.53.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.84 2.07.99.3.15.51.23.58.35.08.13.08.73-.17 1.43Z" />
+                </svg>
+                <h3 id="whatsapp-card-heading" class="push-card__title">Condividi su WhatsApp</h3>
+              </div>
+              <p id="whatsapp-card-desc" class="push-card__desc">
+                Invia subito il link dell’app a familiari, amici e vicini su WhatsApp con un messaggio già pronto.
+              </p>
+            </div>
+            <a
+              id="share-whatsapp-btn"
+              href="https://api.whatsapp.com/send?text=Turni%20Idrici%20Raffadali"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--whatsapp btn--sm"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12.04 2a9.94 9.94 0 0 0-8.52 15.04L2 22l5.12-1.48A9.96 9.96 0 1 0 12.04 2Zm5.82 14.08c-.25.7-1.44 1.34-2 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.25.61.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.31-.13.61.18.3.8 1.32 1.72 2.14 1.18 1.05 2.17 1.38 2.47 1.53.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.84 2.07.99.3.15.51.23.58.35.08.13.08.73-.17 1.43Z" />
+              </svg>
+              <span id="share-whatsapp-label">Condividi su WhatsApp</span>
+            </a>
+          </div>
+        </section>
+
         <!-- Gestione Avvisi Turni (attivabili solo su clic esplicito dell'utente) -->
         <section class="push-card" id="push-card" aria-labelledby="push-heading">
           <div class="push-card__row">
@@ -469,6 +459,19 @@
                 <span id="sheet-status-badge" class="status-pill status-pill--neutral">—</span>
               </div>
               <p id="sheet-status-desc" class="push-card__desc"></p>
+              <p id="settings-sheet-note" class="sheet-card__source-note">
+                Dati letti dal calendario settimanale dell’erogazione idrica di Raffadali.
+                <a
+                  id="official-sheet-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="footer-link"
+                  hidden
+                >
+                  Apri foglio Google ufficiale ↗
+                </a>
+              </p>
             </div>
             <button
               type="button"
@@ -517,18 +520,6 @@
             </div>
 
             <div class="share-card__actions">
-              <a
-                id="share-whatsapp-btn"
-                href="https://api.whatsapp.com/send?text=Turni%20Idrici%20Raffadali"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn--whatsapp btn--sm"
-              >
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12.04 2a9.94 9.94 0 0 0-8.52 15.04L2 22l5.12-1.48A9.96 9.96 0 1 0 12.04 2Zm5.82 14.08c-.25.7-1.44 1.34-2 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .4 0 .58.01.19.01.44-.07.69.53.25.61.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.46.54-.15.15-.31.31-.13.61.18.3.8 1.32 1.72 2.14 1.18 1.05 2.17 1.38 2.47 1.53.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.84 2.07.99.3.15.51.23.58.35.08.13.08.73-.17 1.43Z" />
-                </svg>
-                <span id="share-whatsapp-label">Condividi su WhatsApp</span>
-              </a>
               <button
                 type="button"
                 id="share-app-btn"
@@ -583,6 +574,9 @@
               </div>
               <p id="app-version-desc" class="push-card__desc">
                 Stai usando l’ultima versione disponibile.
+              </p>
+              <p id="settings-pwa-meta" class="sheet-card__source-note">
+                PWA installabile • Funziona anche offline
               </p>
             </div>
             <div class="geo-card__actions">
@@ -646,6 +640,6 @@
   <!-- Toast feedback azioni utente -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=14"></script>
+  <script type="module" src="./js/app.js?v=15"></script>
 </body>
 </html>

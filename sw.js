@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v14';
+  const CACHE_NAME = 'turni-idrici-raffadali-v15';
 
   const PRECACHE_ASSETS = [
     './',
