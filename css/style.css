@@ -27,6 +27,14 @@
   --accent-border: rgba(56, 189, 248, 0.36);
   --accent-text-on: #04131c;
 
+  --delivery-red: #f84949;
+  --delivery-red-soft: rgba(248, 73, 73, 0.14);
+  --delivery-red-border: rgba(248, 73, 73, 0.36);
+
+  --whatsapp: #25d366;
+  --whatsapp-strong: #1ebe5b;
+  --whatsapp-text-on: #041c0d;
+
   --warn: #fb923c;
   --warn-soft: rgba(251, 146, 60, 0.15);
   --warn-border: rgba(251, 146, 60, 0.42);
@@ -62,6 +70,14 @@
   --accent-soft: rgba(2, 132, 199, 0.1);
   --accent-border: rgba(2, 132, 199, 0.34);
   --accent-text-on: #ffffff;
+
+  --delivery-red: #dc2626;
+  --delivery-red-soft: rgba(220, 38, 38, 0.1);
+  --delivery-red-border: rgba(220, 38, 38, 0.34);
+
+  --whatsapp: #16a34a;
+  --whatsapp-strong: #15803d;
+  --whatsapp-text-on: #ffffff;
 
   --warn: #c2410c;
   --warn-soft: rgba(234, 88, 12, 0.11);
@@ -292,6 +308,22 @@ input {
 
 .btn--ghost:hover:not(:disabled) {
   border-color: var(--border-strong);
+}
+
+.btn--whatsapp {
+  background: var(--whatsapp);
+  color: var(--whatsapp-text-on);
+  border-color: transparent;
+  text-decoration: none;
+}
+
+.btn--whatsapp:hover:not(:disabled) {
+  background: var(--whatsapp-strong);
+}
+
+.btn--whatsapp .icon {
+  fill: currentColor;
+  stroke: none;
 }
 
 .btn--install {
@@ -1877,12 +1909,12 @@ body.is-modal-open {
 }
 
 .week-pill--time {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--delivery-red-soft);
+  border-color: var(--delivery-red-border);
 }
 
 .week-pill--time .week-pill__value {
-  color: var(--accent);
+  color: var(--delivery-red);
 }
 
 .week-pill--notice {
@@ -1895,17 +1927,17 @@ body.is-modal-open {
   font-size: 0.72rem;
 }
 
-/* Tenue lampeggio sui giorni di erogazione e rinvio (da oggi in avanti) */
+/* Tenue lampeggio rosso sui giorni di erogazione (oggi e futuri) e ambra sui rinvii */
 @keyframes waterDeliveryPulse {
   0%, 100% {
-    background-color: var(--accent-soft);
-    border-color: var(--accent-border);
+    background-color: var(--delivery-red-soft);
+    border-color: var(--delivery-red-border);
     box-shadow: 0 0 0 0 transparent;
   }
   50% {
-    background-color: color-mix(in srgb, var(--accent) 26%, transparent);
-    border-color: var(--accent);
-    box-shadow: 0 0 10px 0 color-mix(in srgb, var(--accent) 30%, transparent);
+    background-color: color-mix(in srgb, var(--delivery-red) 26%, transparent);
+    border-color: var(--delivery-red);
+    box-shadow: 0 0 10px 0 color-mix(in srgb, var(--delivery-red) 30%, transparent);
   }
 }
 
@@ -2061,7 +2093,69 @@ body.is-modal-open {
 }
 
 .app-footer__note {
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.55rem;
+}
+
+.app-footer__share {
+  margin: 0 0 0.8rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* Avviso di indipendenza ben visibile */
+.disclaimer-box {
+  margin: 0.85rem auto 0;
+  padding: 0.72rem 0.92rem;
+  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.48;
+  text-align: left;
+}
+
+.disclaimer-box strong {
+  color: var(--text-primary);
+}
+
+/* Scheda informazioni sviluppatore, permessi e indipendenza nelle Impostazioni */
+.about-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.about-card__list {
+  margin: 0.15rem 0 0;
+  padding-left: 1.15rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+.about-card__list li + li {
+  margin-top: 0.28rem;
+}
+
+.about-card__disclaimer {
+  margin: 0.25rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.about-card__disclaimer strong {
+  color: var(--text-primary);
 }
 
 .app-footer__links {

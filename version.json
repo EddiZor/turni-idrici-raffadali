@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 13,
-  "releasedAt": "2026-12-17",
+  "build": 14,
+  "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Nuova versione disponibile con miglioramenti e aggiornamenti.",
-    "en": "A new version is available with improvements and updates."
+    "it": "Giorni di erogazione in rosso lampeggiante, condivisione WhatsApp, permessi minimi senza GPS e avviso di indipendenza.",
+    "en": "Blinking red water delivery days, WhatsApp sharing, minimal permissions without GPS, and independence notice."
   }
 }

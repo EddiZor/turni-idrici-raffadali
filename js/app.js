@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=13';
+} from './config.js?v=14';
 import {
   getLang,
   loadSavedLang,
@@ -24,17 +24,11 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=13';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=13';
-import { getMockScheduleData } from './mock-data.js?v=13';
-import { buildSearchIndex, searchZones } from './search.js?v=13';
-import { initSingleInstanceGuard } from './single-instance.js?v=13';
-import {
-  detectCurrentLocation,
-  isGeolocationSupported,
-  loadGeolocationEnabled,
-  saveGeolocationEnabled
-} from './geolocation.js?v=13';
+} from './i18n.js?v=14';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=14';
+import { getMockScheduleData } from './mock-data.js?v=14';
+import { buildSearchIndex, searchZones } from './search.js?v=14';
+import { initSingleInstanceGuard } from './single-instance.js?v=14';
 import {
   getPushState,
   initPushAndServiceWorker,
@@ -42,7 +36,7 @@ import {
   isStandaloneMode,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=13';
+} from './push.js?v=14';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -76,12 +70,6 @@ const appState = {
   hideSuggestionsForQuery: '',
   deferredInstallPrompt: null,
   isRefreshing: false,
-  geo: {
-    supported: false,
-    enabled: false,
-    isLocating: false,
-    lastResult: null
-  },
   update: {
     status: 'idle', // 'idle' | 'checking' | 'up_to_date' | 'available' | 'offline'
     latestVersion: null,
@@ -149,7 +137,6 @@ function bootActiveApp() {
   appState.activeView = appState.favorites.length > 0 ? 'favorites' : 'all';
 
   bindEvents();
-  initGeolocationUI();
   setupInstallGuidance();
   setupOfficialSheetLink();
 
@@ -225,10 +212,13 @@ function cacheDomElements() {
   dom.searchSuggestions = document.getElementById('search-suggestions');
   dom.zonesContainer = document.getElementById('zones-container');
 
+  dom.footerWhatsappBtn = document.getElementById('footer-whatsapp-btn');
+  dom.footerWhatsappLabel = document.getElementById('footer-whatsapp-label');
   dom.footerNote = document.getElementById('footer-note');
   dom.officialSheetLink = document.getElementById('official-sheet-link');
   dom.footerMeta = document.getElementById('footer-meta');
   dom.footerVersion = document.getElementById('footer-version');
+  dom.footerDisclaimer = document.getElementById('footer-disclaimer');
 
   // Modale Impostazioni
   dom.settingsModal = document.getElementById('settings-modal');
@@ -247,14 +237,6 @@ function cacheDomElements() {
   dom.pushDeniedStep2 = document.getElementById('push-denied-step2');
   dom.pushDeniedStep3 = document.getElementById('push-denied-step3');
 
-  dom.geoCard = document.getElementById('geo-card');
-  dom.geoHeading = document.getElementById('geo-heading');
-  dom.geoStatusBadge = document.getElementById('geo-status-badge');
-  dom.geoDescription = document.getElementById('geo-description');
-  dom.geoToggleBtn = document.getElementById('geo-toggle-btn');
-  dom.geoDetectBtn = document.getElementById('geo-detect-btn');
-  dom.geoResult = document.getElementById('geo-result');
-
   dom.installStatusCard = document.getElementById('install-status-card');
   dom.installStatusHeading = document.getElementById('install-status-heading');
   dom.installStatusBadge = document.getElementById('install-status-badge');
@@ -270,8 +252,17 @@ function cacheDomElements() {
 
   dom.shareQrHeading = document.getElementById('share-qr-heading');
   dom.shareQrDesc = document.getElementById('share-qr-desc');
+  dom.shareWhatsappBtn = document.getElementById('share-whatsapp-btn');
+  dom.shareWhatsappLabel = document.getElementById('share-whatsapp-label');
   dom.shareAppBtn = document.getElementById('share-app-btn');
   dom.downloadQrBtn = document.getElementById('download-qr-btn');
+
+  dom.aboutDevHeading = document.getElementById('about-dev-heading');
+  dom.aboutDevAuthor = document.getElementById('about-dev-author');
+  dom.aboutPerm1 = document.getElementById('about-perm-1');
+  dom.aboutPerm2 = document.getElementById('about-perm-2');
+  dom.aboutPerm3 = document.getElementById('about-perm-3');
+  dom.aboutIndependenceNotice = document.getElementById('about-independence-notice');
 
   dom.appVersionHeading = document.getElementById('app-version-heading');
   dom.appVersionBadge = document.getElementById('app-version-badge');
@@ -399,14 +390,6 @@ function bindEvents() {
 
   dom.pushToggleBtn.addEventListener('click', handlePushToggle);
 
-  if (dom.geoToggleBtn) {
-    dom.geoToggleBtn.addEventListener('click', handleGeoToggle);
-  }
-
-  if (dom.geoDetectBtn) {
-    dom.geoDetectBtn.addEventListener('click', runGeolocationDetection);
-  }
-
   dom.searchInput.addEventListener('input', (event) => {
     appState.searchQuery = event.target.value;
     appState.hideSuggestionsForQuery = '';
@@ -468,19 +451,6 @@ function bindEvents() {
       const zoneId = suggestionBtn.dataset.zoneId || '';
       if (label) {
         applySearchAndSpotlight(label, zoneId, true);
-      }
-      return;
-    }
-
-    const geoApplyBtn = event.target.closest('[data-action="geo-apply-search"]');
-    if (geoApplyBtn) {
-      const queryText = geoApplyBtn.dataset.geoQuery || '';
-      const zoneId = geoApplyBtn.dataset.zoneId || '';
-      if (appState.settingsOpen) {
-        closeSettingsModal();
-      }
-      if (queryText) {
-        applySearchAndSpotlight(queryText, zoneId, Boolean(zoneId));
       }
       return;
     }
@@ -649,10 +619,14 @@ function applyStaticTranslations() {
   if (dom.searchClearBtn) dom.searchClearBtn.setAttribute('aria-label', t('searchClearAria'));
   if (dom.searchHint) dom.searchHint.innerHTML = t('searchHintHtml');
 
+  const whatsappHref = buildWhatsappShareUrl();
+  if (dom.footerWhatsappBtn) dom.footerWhatsappBtn.href = whatsappHref;
+  if (dom.footerWhatsappLabel) dom.footerWhatsappLabel.textContent = t('shareWhatsappBtn');
   if (dom.footerNote) dom.footerNote.textContent = t('footerNote');
   if (dom.officialSheetLink) dom.officialSheetLink.textContent = t('footerOfficialLink');
   if (dom.footerMeta) dom.footerMeta.textContent = t('footerMeta');
   if (dom.footerVersion) dom.footerVersion.textContent = CONFIG.APP_VERSION;
+  if (dom.footerDisclaimer) dom.footerDisclaimer.innerHTML = t('independenceDisclaimerHtml');
 
   // Impostazioni
   if (dom.settingsHeading) dom.settingsHeading.textContent = t('settingsHeading');
@@ -667,15 +641,24 @@ function applyStaticTranslations() {
   if (dom.pushDeniedStep2) dom.pushDeniedStep2.innerHTML = t('pushDeniedStep2Html');
   if (dom.pushDeniedStep3) dom.pushDeniedStep3.textContent = t('pushDeniedStep3');
 
-  if (dom.geoHeading) dom.geoHeading.textContent = t('geoTitle');
   if (dom.installStatusHeading) dom.installStatusHeading.textContent = t('installCardTitle');
   if (dom.settingsInstallBtn) dom.settingsInstallBtn.textContent = t('installApp');
   if (dom.sheetStatusHeading) dom.sheetStatusHeading.textContent = t('sheetStatusTitle');
   if (dom.sheetRetryBtn) dom.sheetRetryBtn.textContent = t('sheetRetryBtn');
   if (dom.shareQrHeading) dom.shareQrHeading.textContent = t('shareCardTitle');
   if (dom.shareQrDesc) dom.shareQrDesc.textContent = t('shareCardDesc');
+  if (dom.shareWhatsappBtn) dom.shareWhatsappBtn.href = whatsappHref;
+  if (dom.shareWhatsappLabel) dom.shareWhatsappLabel.textContent = t('shareWhatsappBtn');
   if (dom.shareAppBtn) dom.shareAppBtn.textContent = t('shareLinkBtn');
   if (dom.downloadQrBtn) dom.downloadQrBtn.textContent = t('shareDownloadQrBtn');
+  if (dom.aboutDevHeading) dom.aboutDevHeading.textContent = t('aboutHeading');
+  if (dom.aboutDevAuthor) dom.aboutDevAuthor.innerHTML = t('aboutAuthorHtml');
+  if (dom.aboutPerm1) dom.aboutPerm1.textContent = t('aboutPerm1');
+  if (dom.aboutPerm2) dom.aboutPerm2.textContent = t('aboutPerm2');
+  if (dom.aboutPerm3) dom.aboutPerm3.textContent = t('aboutPerm3');
+  if (dom.aboutIndependenceNotice) {
+    dom.aboutIndependenceNotice.innerHTML = t('independenceDisclaimerHtml');
+  }
   if (dom.appVersionHeading) dom.appVersionHeading.textContent = t('versionCardTitle');
   if (dom.appVersionBadge) dom.appVersionBadge.textContent = CONFIG.APP_VERSION;
   if (dom.updateDismissBtn) dom.updateDismissBtn.setAttribute('aria-label', t('updateDismissAria'));
@@ -687,7 +670,6 @@ function openSettingsModal() {
   if (!dom.settingsModal) return;
   appState.settingsOpen = true;
   renderPushControls(getPushState());
-  renderGeolocationUI();
   renderInstallStatusUI();
   renderSheetStatusCard();
   renderAppVersionUI();
@@ -839,8 +821,29 @@ function setupOfficialSheetLink() {
   }
 }
 
+function getDynamicAppUrl() {
+  if (
+    typeof window !== 'undefined' &&
+    window.location &&
+    /^https?:$/i.test(window.location.protocol)
+  ) {
+    try {
+      return new URL('./', window.location.href).href;
+    } catch {
+      // Fallback sotto
+    }
+  }
+  return 'https://eddizor.github.io/turni-idrici-raffadali/';
+}
+
+function buildWhatsappShareUrl() {
+  const appUrl = getDynamicAppUrl();
+  const message = t('shareWhatsappText', { url: appUrl });
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+}
+
 async function handleShareApp() {
-  const shareUrl = 'https://eddizor.github.io/turni-idrici-raffadali/';
+  const shareUrl = getDynamicAppUrl();
   const shareData = {
     title: t('appTitle'),
     text: `${t('appTitle')} — ${t('shareCardDesc')}`,
@@ -1315,7 +1318,6 @@ async function toggleFavoriteZone(zoneId) {
   renderFavorites();
   renderAllZones();
   renderViewMode();
-  renderGeolocationUI();
   renderPushControls(getPushState());
 
   if (wasEmpty && appState.favorites.length === 1) {
@@ -1339,7 +1341,6 @@ async function resetFavoriteZones() {
   renderFavorites();
   renderAllZones();
   renderViewMode();
-  renderGeolocationUI();
   renderPushControls(getPushState());
   showToast(t('toastFavoritesReset'));
 
@@ -1496,236 +1497,6 @@ function renderPushControls(state) {
 }
 
 /* ============================================================================
- * GEOLOCALIZZAZIONE OPZIONALE (IN IMPOSTAZIONI, DISATTIVATA DI DEFAULT)
- * ========================================================================== */
-
-function initGeolocationUI() {
-  appState.geo.supported = isGeolocationSupported();
-  appState.geo.enabled = appState.geo.supported && loadGeolocationEnabled();
-  appState.geo.isLocating = false;
-  appState.geo.lastResult = null;
-  renderGeolocationUI();
-}
-
-async function handleGeoToggle() {
-  if (!appState.geo.supported) {
-    showToast(t('toastGeoUnsupported'));
-    return;
-  }
-
-  if (appState.geo.enabled) {
-    appState.geo.enabled = false;
-    appState.geo.isLocating = false;
-    appState.geo.lastResult = null;
-    saveGeolocationEnabled(false);
-    renderGeolocationUI();
-    showToast(t('toastGeoDisabled'));
-    return;
-  }
-
-  appState.geo.enabled = true;
-  saveGeolocationEnabled(true);
-  renderGeolocationUI();
-  await runGeolocationDetection();
-}
-
-async function runGeolocationDetection() {
-  if (!appState.geo.supported || !appState.geo.enabled || appState.geo.isLocating) {
-    return;
-  }
-
-  appState.geo.isLocating = true;
-  renderGeolocationUI();
-
-  const result = await detectCurrentLocation();
-
-  if (!appState.geo.enabled) {
-    appState.geo.isLocating = false;
-    renderGeolocationUI();
-    return;
-  }
-
-  appState.geo.isLocating = false;
-
-  if (!result.ok && result.errorCode === 'denied') {
-    appState.geo.enabled = false;
-    saveGeolocationEnabled(false);
-  }
-
-  appState.geo.lastResult = result;
-  renderGeolocationUI();
-}
-
-function renderGeolocationUI() {
-  if (!dom.geoCard) return;
-
-  const { supported, enabled, isLocating, lastResult } = appState.geo;
-
-  if (!supported) {
-    dom.geoStatusBadge.textContent = t('geoStatusUnsupported');
-    dom.geoStatusBadge.className = 'status-pill status-pill--neutral';
-    dom.geoDescription.textContent = t('geoDescUnsupported');
-    dom.geoToggleBtn.textContent = t('geoBtnUnavailable');
-    dom.geoToggleBtn.disabled = true;
-    dom.geoToggleBtn.setAttribute('aria-pressed', 'false');
-    dom.geoDetectBtn.hidden = true;
-    dom.geoResult.hidden = true;
-    return;
-  }
-
-  dom.geoToggleBtn.disabled = isLocating;
-  dom.geoToggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-
-  if (isLocating) {
-    dom.geoStatusBadge.textContent = t('geoStatusLocating');
-    dom.geoStatusBadge.className = 'status-pill status-pill--info';
-    dom.geoToggleBtn.textContent = t('geoBtnDisable');
-    dom.geoDetectBtn.hidden = false;
-    dom.geoDetectBtn.disabled = true;
-    dom.geoDetectBtn.textContent = t('geoBtnWait');
-    dom.geoResult.className = 'geo-result geo-result--info';
-    dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(t('geoLocatingText'))}</p>`;
-    dom.geoResult.hidden = false;
-    return;
-  }
-
-  if (!enabled) {
-    const wasDenied = lastResult && !lastResult.ok && lastResult.errorCode === 'denied';
-    dom.geoStatusBadge.textContent = wasDenied ? t('geoStatusDenied') : t('geoStatusOff');
-    dom.geoStatusBadge.className = wasDenied
-      ? 'status-pill status-pill--warn'
-      : 'status-pill status-pill--neutral';
-    dom.geoDescription.textContent = t('geoDescOff');
-    dom.geoToggleBtn.textContent = t('geoBtnEnable');
-    dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
-    dom.geoDetectBtn.hidden = true;
-
-    if (wasDenied) {
-      dom.geoResult.className = 'geo-result geo-result--warn';
-      dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(lastResult.message)}</p>`;
-      dom.geoResult.hidden = false;
-    } else {
-      dom.geoResult.hidden = true;
-      dom.geoResult.innerHTML = '';
-    }
-    return;
-  }
-
-  dom.geoToggleBtn.textContent = t('geoBtnDisable');
-  dom.geoToggleBtn.className = 'btn btn--ghost btn--sm';
-  dom.geoDetectBtn.hidden = false;
-  dom.geoDetectBtn.disabled = false;
-  dom.geoDetectBtn.textContent = lastResult ? t('geoBtnRefresh') : t('geoBtnDetect');
-  dom.geoDescription.textContent = t('geoDescOn');
-
-  if (!lastResult) {
-    dom.geoStatusBadge.textContent = t('geoStatusReady');
-    dom.geoStatusBadge.className = 'status-pill status-pill--active';
-    dom.geoResult.hidden = true;
-    dom.geoResult.innerHTML = '';
-    return;
-  }
-
-  if (!lastResult.ok) {
-    dom.geoStatusBadge.textContent = t('geoStatusError');
-    dom.geoStatusBadge.className = 'status-pill status-pill--warn';
-    dom.geoResult.className = 'geo-result geo-result--warn';
-    dom.geoResult.innerHTML = `<p class="geo-result__text">${escapeHtml(lastResult.message)}</p>`;
-    dom.geoResult.hidden = false;
-    return;
-  }
-
-  if (lastResult.outOfArea) {
-    const km =
-      getLang() === 'it'
-        ? lastResult.distanceKm.toFixed(1).replace('.', ',')
-        : lastResult.distanceKm.toFixed(1);
-    const detail = lastResult.municipality
-      ? t('geoOutOfAreaDetailMunicipality', { place: lastResult.municipality, km })
-      : t('geoOutOfAreaDetailDistance', { km });
-
-    dom.geoStatusBadge.textContent = t('geoStatusOutOfArea');
-    dom.geoStatusBadge.className = 'status-pill status-pill--warn';
-    dom.geoResult.className = 'geo-result geo-result--warn';
-    dom.geoResult.innerHTML = `
-      <p class="geo-result__title">${escapeHtml(t('geoOutOfAreaTitle'))}</p>
-      <p class="geo-result__text">${escapeHtml(t('geoOutOfAreaBody', { detail }))}</p>
-    `;
-    dom.geoResult.hidden = false;
-    return;
-  }
-
-  dom.geoStatusBadge.textContent = t('geoStatusInArea');
-  dom.geoStatusBadge.className = 'status-pill status-pill--active';
-  const accuracy = lastResult.coords?.accuracy ? ` (±${lastResult.coords.accuracy} m)` : '';
-
-  if (lastResult.street && appState.searchIndex.length > 0) {
-    const searchOutcome = searchZones(appState.searchIndex, lastResult.street);
-    const bestMatch = searchOutcome.results[0] || null;
-
-    if (bestMatch) {
-      const zone = bestMatch.zone;
-      const isFav = appState.favorites.includes(zone.id);
-      const matchedStreetLabel = bestMatch.matchedStreets[0]?.label || lastResult.street;
-
-      dom.geoResult.className = 'geo-result geo-result--match';
-      dom.geoResult.innerHTML = `
-        <p class="geo-result__title">${escapeHtml(t('geoDetectedTitle', { street: lastResult.street, accuracy }))}</p>
-        <p class="geo-result__text">${escapeHtml(t('geoMatchedBody', { zone: zone.name, matchedStreet: matchedStreetLabel }))}</p>
-        <div class="geo-result__actions">
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            data-action="geo-apply-search"
-            data-geo-query="${escapeHtml(matchedStreetLabel)}"
-            data-zone-id="${escapeHtml(zone.id)}"
-          >
-            ${escapeHtml(t('geoShowZoneBtn', { zone: zone.name }))}
-          </button>
-          <button
-            type="button"
-            class="fav-btn${isFav ? ' is-active' : ''}"
-            data-action="toggle-favorite"
-            data-zone-id="${escapeHtml(zone.id)}"
-            aria-pressed="${isFav ? 'true' : 'false'}"
-          >
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-            <span>${escapeHtml(isFav ? t('followed') : `${t('follow')} ${zone.name}`)}</span>
-          </button>
-        </div>
-      `;
-      dom.geoResult.hidden = false;
-      return;
-    }
-
-    dom.geoResult.className = 'geo-result geo-result--info';
-    dom.geoResult.innerHTML = `
-      <p class="geo-result__title">${escapeHtml(t('geoDetectedTitle', { street: lastResult.street, accuracy }))}</p>
-      <p class="geo-result__text">${escapeHtml(t('geoNoDirectMatchBody'))}</p>
-      <div class="geo-result__actions">
-        <button
-          type="button"
-          class="btn btn--secondary btn--sm"
-          data-action="geo-apply-search"
-          data-geo-query="${escapeHtml(lastResult.street)}"
-        >
-          ${escapeHtml(t('geoSearchStreetBtn', { street: lastResult.street }))}
-        </button>
-      </div>
-    `;
-    dom.geoResult.hidden = false;
-    return;
-  }
-
-  dom.geoResult.className = 'geo-result geo-result--info';
-  dom.geoResult.innerHTML = `
-    <p class="geo-result__title">${escapeHtml(t('geoInAreaNoStreetTitle', { accuracy }))}</p>
-    <p class="geo-result__text">${escapeHtml(t('geoInAreaNoStreetBody'))}</p>
-  `;
-  dom.geoResult.hidden = false;
-}
-
-/* ============================================================================
  * RENDERING SEZIONI PRINCIPALI, BANNER & RECUPERO FOGLIO GOOGLE
  * ========================================================================== */
 
@@ -1735,7 +1506,6 @@ function renderAll() {
   renderFavorites();
   renderAllZones();
   renderViewMode();
-  renderGeolocationUI();
   renderPushControls(getPushState());
 }
 

@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=13';
+import { CONFIG } from './config.js?v=14';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -16,7 +16,7 @@ const TRANSLATIONS = {
     installApp: 'Installa App',
     refreshAria: 'Aggiorna turni dal foglio ufficiale',
     refreshTitle: 'Aggiorna turni',
-    settingsAria: 'Apri impostazioni (notifiche, GPS, stato foglio)',
+    settingsAria: 'Apri impostazioni (avvisi, condivisione, informazioni)',
     settingsTitle: 'Impostazioni',
     langSwitchAria: 'Passa alla lingua inglese',
     langSwitchTitle: 'Cambia lingua (IT / EN)',
@@ -105,7 +105,7 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Impostazioni',
-    settingsSubtitle: 'Gestisci notifiche, posizione GPS e stato del collegamento al foglio Google.',
+    settingsSubtitle: 'Gestisci avvisi, installazione, condivisione, stato del foglio Google e informazioni sull’app.',
     settingsCloseBtn: 'Chiudi',
     settingsCloseAria: 'Chiudi impostazioni',
 
@@ -239,13 +239,27 @@ const TRANSLATIONS = {
     dupCloseManualNote:
       'Se il browser non chiude automaticamente la scheda, chiudila manualmente e torna alla finestra già aperta.',
 
-    // Share QR card (Settings)
+    // Share QR & WhatsApp card (Settings & Footer)
     shareCardTitle: 'Condividi l’app (QR Code)',
     shareCardDesc:
       'Fai inquadrare questo QR Code dalla fotocamera di un altro smartphone o tablet per aprire e installare subito l’app.',
+    shareWhatsappBtn: 'Condividi su WhatsApp',
+    shareWhatsappText:
+      'Turni Idrici Raffadali — Controlla subito i turni di erogazione della tua zona (app gratuita e installabile): {url}',
     shareLinkBtn: 'Condividi link',
     shareDownloadQrBtn: 'Scarica locandina QR',
     toastLinkCopied: 'Link dell’app copiato negli appunti!',
+
+    // About Developer, Minimal Permissions & Independence Notice
+    aboutHeading: 'Sviluppatore, Permessi e Indipendenza',
+    aboutAuthorHtml:
+      'Sviluppata da <strong>EddiZor</strong> come progetto indipendente e gratuito per facilitare la consultazione dei turni idrici.',
+    aboutPerm1: 'Nessun permesso richiesto automaticamente all’apertura dell’app.',
+    aboutPerm2: 'Nessuna geolocalizzazione GPS, nessun tracciamento e nessun accesso a contatti o file.',
+    aboutPerm3:
+      'Eventuali avvisi/notifiche vengono richiesti solo su tuo clic esplicito; le zone preferite restano salvate esclusivamente sul tuo dispositivo.',
+    independenceDisclaimerHtml:
+      '<strong>Avviso di indipendenza:</strong> Turni Idrici Raffadali è un progetto indipendente sviluppato da <strong>EddiZor</strong> a scopo puramente informativo. Non ha alcun rapporto, affiliazione o collegamento con società o enti legati alla distribuzione dell’acqua (es. AICA) né con il Comune di Raffadali.',
 
     // Version & Updates
     versionCardTitle: 'Versione dell’app',
@@ -289,7 +303,7 @@ const TRANSLATIONS = {
     installApp: 'Install App',
     refreshAria: 'Refresh schedule from official Google Sheet',
     refreshTitle: 'Refresh schedule',
-    settingsAria: 'Open settings (notifications, GPS, sheet status)',
+    settingsAria: 'Open settings (alerts, sharing, about)',
     settingsTitle: 'Settings',
     langSwitchAria: 'Switch language to Italian',
     langSwitchTitle: 'Switch language (IT / EN)',
@@ -378,7 +392,7 @@ const TRANSLATIONS = {
 
     // Settings Modal
     settingsHeading: 'Settings',
-    settingsSubtitle: 'Manage push notifications, optional GPS location, and Google Sheet status.',
+    settingsSubtitle: 'Manage alerts, app installation, sharing, Google Sheet status, and app info.',
     settingsCloseBtn: 'Close',
     settingsCloseAria: 'Close settings',
 
@@ -512,13 +526,27 @@ const TRANSLATIONS = {
     dupCloseManualNote:
       'If your browser does not close this tab automatically, close it manually and switch back to the open window.',
 
-    // Share QR card (Settings)
+    // Share QR & WhatsApp card (Settings & Footer)
     shareCardTitle: 'Share this app (QR Code)',
     shareCardDesc:
       'Let someone scan this QR Code with another smartphone or tablet camera to open and install the app right away.',
+    shareWhatsappBtn: 'Share on WhatsApp',
+    shareWhatsappText:
+      'Raffadali Water Schedule — Check water delivery times for your zone in real time (free installable app): {url}',
     shareLinkBtn: 'Share link',
     shareDownloadQrBtn: 'Download QR poster',
     toastLinkCopied: 'App link copied to clipboard!',
+
+    // About Developer, Minimal Permissions & Independence Notice
+    aboutHeading: 'Developer, Permissions & Independence',
+    aboutAuthorHtml:
+      'Developed by <strong>EddiZor</strong> as an independent, free project to make checking water delivery schedules easier.',
+    aboutPerm1: 'No permissions are ever requested automatically when opening the app.',
+    aboutPerm2: 'No GPS geolocation, no tracking, and no access to contacts or files.',
+    aboutPerm3:
+      'Alerts/notifications are requested only upon your explicit click; your favorite zones stay saved locally on your device only.',
+    independenceDisclaimerHtml:
+      '<strong>Independence notice:</strong> Raffadali Water Schedule is an independent project developed by <strong>EddiZor</strong> for informational purposes only. It has no relationship, affiliation, or connection with water distribution companies/entities (e.g. AICA) nor with the Municipality of Raffadali.',
 
     // Version & Updates
     versionCardTitle: 'App Version',
