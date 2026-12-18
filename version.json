@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 15,
+  "build": 16,
   "releasedAt": "2026-12-18",
   "notes": {
-    "it": "Nuova icona con scritta diagonale RAFFADALI e schermata principale ancora più pulita (WhatsApp e avviso di indipendenza spostati in Impostazioni).",
-    "en": "New app icon with diagonal RAFFADALI lettering and cleaner home screen (WhatsApp sharing and independence notice moved into Settings)."
+    "it": "Icona RAFFADALI resa nitida anche a piccole dimensioni e aggiornamento automatico cache icone.",
+    "en": "Sharper diagonal RAFFADALI app icon at small sizes and automatic icon cache refresh."
   }
 }

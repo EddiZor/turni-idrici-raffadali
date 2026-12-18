@@ -19,51 +19,51 @@
   <rect width="512" height="512" fill="url(#bg-grad)" />
 
   <!-- Anello tecnico discreto dentro la safe-zone maskable -->
-  <circle cx="256" cy="256" r="184" fill="none" stroke="#38bdf8" stroke-opacity="0.16" stroke-width="4" />
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#38bdf8" stroke-opacity="0.16" stroke-width="4" />
 
   <!-- Onda/increspatura inferiore -->
-  <ellipse cx="256" cy="366" rx="92" ry="18" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="6" />
-  <ellipse cx="256" cy="366" rx="54" ry="10" fill="#38bdf8" fill-opacity="0.18" />
+  <ellipse cx="256" cy="368" rx="92" ry="18" fill="none" stroke="#38bdf8" stroke-opacity="0.32" stroke-width="6" />
+  <ellipse cx="256" cy="368" rx="54" ry="10" fill="#38bdf8" fill-opacity="0.18" />
 
   <!-- Goccia d'acqua centrale -->
   <path
-    d="M256 122 C256 122 164 232 164 288 C164 338.8 205.2 380 256 380 C306.8 380 348 338.8 348 288 C348 232 256 122 256 122 Z"
+    d="M256 118 C256 118 164 230 164 286 C164 336.8 205.2 378 256 378 C306.8 378 348 336.8 348 286 C348 230 256 118 256 118 Z"
     fill="url(#drop-grad)"
   />
 
   <!-- Riflesso interno -->
   <path
-    d="M214 274 C210 296 218 322 238 334 C226 318 225 294 232 270 C236 256 244 238 252 222 C233 240 218 258 214 274 Z"
+    d="M214 272 C210 294 218 320 238 332 C226 316 225 292 232 268 C236 254 244 236 252 220 C233 238 218 256 214 272 Z"
     fill="url(#shine-grad)"
   />
 
-  <!-- Scritta diagonale sottile RAFFADALI (da basso-sinistra ad alto-destra, dentro la safe-zone) -->
+  <!-- Scritta diagonale sottile RAFFADALI (da basso-sinistra ad alto-destra, staccata dai bordi) -->
   <g transform="rotate(-45 256 256)">
-    <!-- Leggero alone scuro sottostante per garantire leggibilità anche sopra la goccia chiara -->
+    <!-- Fascia scura semitrasparente morbida dietro le lettere per contrasto netto anche su icone piccole -->
+    <rect x="46" y="220" width="420" height="72" rx="36" fill="#07111a" fill-opacity="0.62" />
     <text
       x="256"
-      y="270"
+      y="275"
       text-anchor="middle"
-      font-family="Segoe UI Light, Segoe UI, Arial, sans-serif"
-      font-size="42"
-      font-weight="300"
-      letter-spacing="10"
+      font-family="Segoe UI, Arial, sans-serif"
+      font-size="56"
+      font-weight="400"
+      letter-spacing="7"
       fill="none"
       stroke="#061018"
-      stroke-opacity="0.78"
-      stroke-width="7"
+      stroke-opacity="0.9"
+      stroke-width="8"
       stroke-linejoin="round"
     >RAFFADALI</text>
     <text
       x="256"
-      y="270"
+      y="275"
       text-anchor="middle"
-      font-family="Segoe UI Light, Segoe UI, Arial, sans-serif"
-      font-size="42"
-      font-weight="300"
-      letter-spacing="10"
-      fill="#f8fafc"
-      fill-opacity="0.96"
+      font-family="Segoe UI, Arial, sans-serif"
+      font-size="56"
+      font-weight="400"
+      letter-spacing="7"
+      fill="#ffffff"
     >RAFFADALI</text>
   </g>
 </svg>

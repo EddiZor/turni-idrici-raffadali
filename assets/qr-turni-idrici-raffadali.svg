@@ -44,8 +44,9 @@
       <path d="M256 122 C256 122 164 232 164 288 C164 338.8 205.2 380 256 380 C306.8 380 348 338.8 348 288 C348 232 256 122 256 122 Z" fill="url(#drop-grad)" />
       <path d="M214 274 C210 296 218 322 238 334 C226 318 225 294 232 270 C236 256 244 238 252 222 C233 240 218 258 214 274 Z" fill="url(#shine-grad)" />
       <g transform="rotate(-45 256 256)">
-        <text x="256" y="270" text-anchor="middle" font-family="Segoe UI Light, Segoe UI, Arial, sans-serif" font-size="42" font-weight="300" letter-spacing="10" fill="none" stroke="#061018" stroke-opacity="0.78" stroke-width="7" stroke-linejoin="round">RAFFADALI</text>
-        <text x="256" y="270" text-anchor="middle" font-family="Segoe UI Light, Segoe UI, Arial, sans-serif" font-size="42" font-weight="300" letter-spacing="10" fill="#f8fafc" fill-opacity="0.96">RAFFADALI</text>
+        <rect x="46" y="220" width="420" height="72" rx="36" fill="#07111a" fill-opacity="0.62" />
+        <text x="256" y="275" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="400" letter-spacing="7" fill="none" stroke="#061018" stroke-opacity="0.9" stroke-width="8" stroke-linejoin="round">RAFFADALI</text>
+        <text x="256" y="275" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="400" letter-spacing="7" fill="#ffffff">RAFFADALI</text>
       </g>
     </g>
   </g>

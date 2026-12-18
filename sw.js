@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v15';
+  const CACHE_NAME = 'turni-idrici-raffadali-v16';
 
   const PRECACHE_ASSETS = [
     './',
@@ -78,16 +78,16 @@
       return;
     }
 
-    // Strategia network-first con fallback cache per HTML, CSS, JS e manifest
-    // così gli aggiornamenti dell'app arrivano subito al primo caricamento senza disallineamenti tra HTML e JS/CSS.
+    // Strategia network-first con fallback cache per HTML, CSS, JS, manifest e icone app
+    // così gli aggiornamenti dell'app (incluse icone e manifest) arrivano subito al primo caricamento.
     const acceptHeader = request.headers.get('accept') || '';
     const isHtmlNavigation =
       request.mode === 'navigate' ||
       acceptHeader.includes('text/html') ||
       requestUrl.pathname.endsWith('/');
-    const isAppCodeAsset = /\.(js|css|json)$/i.test(requestUrl.pathname);
+    const isAppAsset = /\.(js|css|json|svg|png)$/i.test(requestUrl.pathname);
 
-    if (isHtmlNavigation || isAppCodeAsset) {
+    if (isHtmlNavigation || isAppAsset) {
       event.respondWith(
         fetch(request)
           .then((networkResponse) => {
