@@ -21,7 +21,6 @@ Progressive Web App (PWA) mobile-first, leggera e senza framework per consultare
 ├── js/
 │   ├── config.js               # Parametri di configurazione (3 valori da compilare)
 │   ├── mock-data.js            # Dati demo realistici per test immediato in locale
-│   ├── search.js               # Ricerca tollerante (errori, spaziature F16/B 12, intervalli, suggerimenti)
 │   ├── push.js                 # Gestione OneSignal v16, tag zone e fallback SW offline
 │   └── app.js                  # Ricerca vie, preferiti, prossimo turno, cache offline
 ├── assets/
