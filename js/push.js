@@ -8,12 +8,13 @@
  *   e abilita comunque la richiesta permessi e l'invio notifiche tramite Web Notifications API + Service Worker.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js?v=19';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=20';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 
 let oneSignalInstance = null;
 let statusListener = null;
+let lastNotificationSentAt = 0;
 let currentState = {
   status: 'loading', // 'loading' | 'active' | 'inactive' | 'denied' | 'ios_install_required' | 'unsupported'
   mode: 'local', // 'onesignal' | 'local'
@@ -315,6 +316,16 @@ export async function initPushAndServiceWorker({
             updateState(computeOneSignalStatus(OneSignal));
           });
 
+          if (typeof OneSignal.Notifications.addEventListener === 'function') {
+            OneSignal.Notifications.addEventListener('click', () => {
+              clearAppNotificationBadge({ closeActiveNotifications: true });
+            });
+            OneSignal.Notifications.addEventListener('foregroundWillDisplay', () => {
+              lastNotificationSentAt = Date.now();
+              setAppNotificationBadge(1);
+            });
+          }
+
           // Se già attivo, allinea subito i tag delle zone preferite
           if (next.subscribed && initialTagKeys.length > 0) {
             await syncZoneTags(initialTagKeys);
@@ -502,7 +513,120 @@ export async function togglePushNotifications(favoriteTagKeys = []) {
 }
 
 /**
- * Invia una notifica sul dispositivo corrente (via Service Worker o Notification API).
+ * Restituisce il timestamp (ms) dell'ultima notifica inviata in questa sessione.
+ */
+export function getLastNotificationSentAt() {
+  return lastNotificationSentAt;
+}
+
+function saveUnreadBadgeCount(count) {
+  try {
+    const safe = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+    localStorage.setItem(CONFIG.STORAGE_KEYS.UNREAD_BADGE_COUNT, String(safe));
+  } catch {
+    // Ignora errori localStorage
+  }
+}
+
+async function getActiveServiceWorkerRegistration() {
+  if (!('serviceWorker' in navigator)) {
+    return null;
+  }
+
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('./');
+    if (reg && reg.active) {
+      return reg;
+    }
+
+    const readyReg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((resolve) => setTimeout(() => resolve(reg || null), 2500))
+    ]);
+    return readyReg || reg || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Imposta il pallino/badge rosso sull'icona dell'app in schermata Home / Dock / Taskbar.
+ * - Su iOS/iPadOS Safari passa un intero >= 1 (requisito WebKit per mostrare il badge rosso).
+ * - Sugli altri OS/browser che supportano la Badging API imposta lo stato "flag" (pallino).
+ * - Su Android (Chrome WebAPK / Samsung One UI) il pallino sull'icona Home viene mostrato
+ *   automaticamente dal sistema operativo finché la notifica del Service Worker resta attiva.
+ *
+ * @param {number} [count=1]
+ */
+export async function setAppNotificationBadge(count = 1) {
+  const safeCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 1;
+  saveUnreadBadgeCount(safeCount);
+
+  if (typeof navigator !== 'undefined' && typeof navigator.setAppBadge === 'function') {
+    try {
+      if (isIOSDevice()) {
+        await navigator.setAppBadge(safeCount);
+      } else {
+        await navigator.setAppBadge();
+      }
+    } catch {
+      // Non bloccante
+    }
+  }
+
+  try {
+    const reg = await getActiveServiceWorkerRegistration();
+    const worker = reg && (reg.active || reg.waiting || reg.installing);
+    if (worker && typeof worker.postMessage === 'function') {
+      worker.postMessage({ type: 'SET_APP_BADGE', count: safeCount });
+    }
+  } catch {
+    // Non bloccante
+  }
+}
+
+/**
+ * Rimuove il pallino/badge rosso dall'icona dell'app e, se richiesto, chiude le notifiche
+ * attive nella tendina del dispositivo (necessario anche su Android WebAPK per rimuovere il pallino).
+ *
+ * @param {{ closeActiveNotifications?: boolean }} [options]
+ */
+export async function clearAppNotificationBadge({ closeActiveNotifications = false } = {}) {
+  saveUnreadBadgeCount(0);
+
+  if (typeof navigator !== 'undefined' && typeof navigator.clearAppBadge === 'function') {
+    try {
+      await navigator.clearAppBadge();
+    } catch {
+      // Non bloccante
+    }
+  }
+
+  try {
+    const reg = await getActiveServiceWorkerRegistration();
+    if (reg) {
+      if (closeActiveNotifications && typeof reg.getNotifications === 'function') {
+        const active = await reg.getNotifications();
+        for (const notification of active) {
+          notification.close();
+        }
+      }
+      const worker = reg.active || reg.waiting || reg.installing;
+      if (worker && typeof worker.postMessage === 'function') {
+        worker.postMessage({
+          type: 'CLEAR_APP_BADGE',
+          closeNotifications: Boolean(closeActiveNotifications)
+        });
+      }
+    }
+  } catch {
+    // Non bloccante
+  }
+}
+
+/**
+ * Invia una notifica sul dispositivo corrente (via Service Worker o Notification API)
+ * e attiva il badge/pallino di notifica sull'icona dell'app in schermata Home.
  *
  * @param {{ title: string, body: string, tag?: string }} payload
  * @returns {Promise<{ ok: boolean, message?: string }>}
@@ -536,16 +660,29 @@ export async function sendDeviceNotification({
   };
 
   try {
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.getRegistration('./');
-      if (reg && typeof reg.showNotification === 'function') {
-        await reg.showNotification(title || 'Turni Idrici Raffadali', options);
-        return { ok: true };
+    const reg = await getActiveServiceWorkerRegistration();
+    if (reg && typeof reg.showNotification === 'function') {
+      await reg.showNotification(title || 'Turni Idrici Raffadali', options);
+      lastNotificationSentAt = Date.now();
+
+      let activeCount = 1;
+      if (typeof reg.getNotifications === 'function') {
+        try {
+          const active = await reg.getNotifications();
+          activeCount = Math.max(1, active ? active.length : 1);
+        } catch {
+          activeCount = 1;
+        }
       }
+
+      await setAppNotificationBadge(activeCount);
+      return { ok: true };
     }
 
     // Fallback diretto se il Service Worker non è ancora attivo
     new Notification(title || 'Turni Idrici Raffadali', options);
+    lastNotificationSentAt = Date.now();
+    await setAppNotificationBadge(1);
     return { ok: true };
   } catch (err) {
     console.warn('[Push] Errore invio notifica sul dispositivo:', err);

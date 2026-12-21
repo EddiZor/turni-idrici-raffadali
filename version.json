@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 19,
-  "releasedAt": "2026-12-18",
+  "build": 20,
+  "releasedAt": "2026-12-21",
   "notes": {
-    "it": "Mostrato il numero di beta accanto alla versione dell’app nelle Impostazioni.",
-    "en": "Displayed the beta build number next to the app version in Settings."
+    "it": "Aggiunto il pallino/badge di notifica sull’icona dell’app in schermata Home quando è presente una notifica non letta.",
+    "en": "Added a notification dot/badge on the Home screen app icon whenever there is an unread notification."
   }
 }

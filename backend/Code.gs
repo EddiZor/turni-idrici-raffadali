@@ -315,6 +315,8 @@ function inviaNotificaOneSignal_(tagKey, title, body, extraData) {
     };
   }
 
+  const mergedData = Object.assign({ tagKey: tagKey, badge: true }, extraData || {});
+
   const payload = {
     app_id: CONFIG.ONESIGNAL_APP_ID,
     target_channel: 'push',
@@ -334,7 +336,9 @@ function inviaNotificaOneSignal_(tagKey, title, body, extraData) {
       it: body,
       en: body
     },
-    data: extraData || { tagKey: tagKey }
+    ios_badgeType: 'Increase',
+    ios_badgeCount: 1,
+    data: mergedData
   };
 
   if (CONFIG.PWA_URL && CONFIG.PWA_URL.indexOf('<utente>') === -1) {

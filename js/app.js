@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=19';
+} from './config.js?v=20';
 import {
   getLang,
   loadSavedLang,
@@ -24,18 +24,20 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=19';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=19';
-import { getMockScheduleData } from './mock-data.js?v=19';
-import { buildSearchIndex, searchZones } from './search.js?v=19';
-import { initSingleInstanceGuard } from './single-instance.js?v=19';
+} from './i18n.js?v=20';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=20';
+import { getMockScheduleData } from './mock-data.js?v=20';
+import { buildSearchIndex, searchZones } from './search.js?v=20';
+import { initSingleInstanceGuard } from './single-instance.js?v=20';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=19';
+} from './geolocation.js?v=20';
 import {
+  clearAppNotificationBadge,
+  getLastNotificationSentAt,
   getPushState,
   initPushAndServiceWorker,
   isIOSNonStandalone,
@@ -43,7 +45,7 @@ import {
   sendDeviceNotification,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=19';
+} from './push.js?v=20';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -97,6 +99,7 @@ const dom = {};
 let toastTimer = null;
 let resizeTimer = null;
 let lastViewportWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
+let appWasHidden = false;
 
 // Cattura subito beforeinstallprompt/appinstalled al caricamento del modulo
 // (prima del controllo asincrono di singola istanza) per non perdere mai il prompt su PC e tablet Android.
@@ -157,11 +160,18 @@ function bootActiveApp() {
   setupOfficialSheetLink();
 
   loadScheduleData();
+  // Azzera subito eventuale badge residuo di notifiche precedenti all'apertura dell'app
+  clearAppNotificationBadge({ closeActiveNotifications: false });
   initPushAndServiceWorker({
     onStatusChange: renderPushControls,
     initialTagKeys: getFavoriteTagKeys()
-  }).then(() => {
-    checkAndSendDeliveryDayNotifications();
+  }).then(async () => {
+    // Rimuove eventuali notifiche già presenti da prima dell'apertura senza toccare
+    // eventuali notifiche appena inviate in questa stessa sessione
+    if (Date.now() - getLastNotificationSentAt() > 4000) {
+      await clearAppNotificationBadge({ closeActiveNotifications: true });
+    }
+    await checkAndSendDeliveryDayNotifications();
   });
 
   // Controllo aggiornamenti app in background (non blocca l'avvio)
@@ -552,9 +562,34 @@ function bindEvents() {
   });
 
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      appWasHidden = true;
+      return;
+    }
+
     if (document.visibilityState === 'visible') {
+      const returnedFromBackground = appWasHidden;
+      appWasHidden = false;
       checkForAppUpdate({ manual: false });
-      checkAndSendDeliveryDayNotifications();
+      if (returnedFromBackground) {
+        clearAppNotificationBadge({ closeActiveNotifications: true }).then(() => {
+          checkAndSendDeliveryDayNotifications();
+        });
+      } else {
+        checkAndSendDeliveryDayNotifications();
+      }
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (!appWasHidden && Date.now() - getLastNotificationSentAt() > 4000) {
+      clearAppNotificationBadge({ closeActiveNotifications: true });
+    }
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      clearAppNotificationBadge({ closeActiveNotifications: true });
     }
   });
 
