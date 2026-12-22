@@ -8,7 +8,7 @@
  *   e abilita comunque la richiesta permessi e l'invio notifiche tramite Web Notifications API + Service Worker.
  */
 
-import { CONFIG, isOneSignalConfigured } from './config.js?v=20';
+import { CONFIG, isOneSignalConfigured } from './config.js?v=21';
 
 const ONESIGNAL_SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
 
@@ -48,6 +48,20 @@ export function isStandaloneMode() {
  */
 export function isIOSNonStandalone() {
   return isIOSDevice() && !isStandaloneMode();
+}
+
+/**
+ * Rileva Safari desktop su macOS (escludendo iOS/iPadOS e altri browser su Mac).
+ */
+export function isMacSafari() {
+  if (isIOSDevice()) {
+    return false;
+  }
+  const ua = window.navigator.userAgent || '';
+  const isMac = /Macintosh|Mac OS X/i.test(ua);
+  const isSafari =
+    /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/i.test(ua);
+  return isMac && isSafari;
 }
 
 /**

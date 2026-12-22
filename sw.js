@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CACHE_NAME = 'turni-idrici-raffadali-v20';
+  const CACHE_NAME = 'turni-idrici-raffadali-v21';
 
   function isIOSWorker() {
     const ua = (self.navigator && self.navigator.userAgent) || '';
@@ -74,6 +74,7 @@
     './js/app.js',
     './assets/qr-only.svg',
     './assets/icons/icon.svg',
+    './assets/icons/apple-touch-icon-180.png',
     './assets/icons/icon-192.png',
     './assets/icons/icon-512.png'
   ];

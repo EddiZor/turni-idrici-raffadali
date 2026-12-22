@@ -1,9 +1,9 @@
 {
   "version": "V1.0.0 beta",
-  "build": 20,
-  "releasedAt": "2026-12-21",
+  "build": 21,
+  "releasedAt": "2026-12-22",
   "notes": {
-    "it": "Aggiunto il pallino/badge di notifica sull’icona dell’app in schermata Home quando è presente una notifica non letta.",
-    "en": "Added a notification dot/badge on the Home screen app icon whenever there is an unread notification."
+    "it": "Migliorato il supporto Apple (iPhone, iPad e Mac): icona nativa 180×180 e istruzioni di installazione dedicate nelle Impostazioni.",
+    "en": "Improved Apple support (iPhone, iPad, and Mac): native 180×180 Home icon and tailored installation instructions in Settings."
   }
 }

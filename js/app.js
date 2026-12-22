@@ -16,7 +16,7 @@ import {
   isAppsScriptConfigured,
   isDirectSheetConfigured,
   isOfficialSheetConfigured
-} from './config.js?v=20';
+} from './config.js?v=21';
 import {
   getLang,
   loadSavedLang,
@@ -24,28 +24,30 @@ import {
   localizeWeekdayShort,
   setLang,
   t
-} from './i18n.js?v=20';
-import { fetchGoogleSheetSchedule } from './sheets.js?v=20';
-import { getMockScheduleData } from './mock-data.js?v=20';
-import { buildSearchIndex, searchZones } from './search.js?v=20';
-import { initSingleInstanceGuard } from './single-instance.js?v=20';
+} from './i18n.js?v=21';
+import { fetchGoogleSheetSchedule } from './sheets.js?v=21';
+import { getMockScheduleData } from './mock-data.js?v=21';
+import { buildSearchIndex, searchZones } from './search.js?v=21';
+import { initSingleInstanceGuard } from './single-instance.js?v=21';
 import {
   detectCurrentLocation,
   isGeolocationSupported,
   loadGeolocationEnabled,
   saveGeolocationEnabled
-} from './geolocation.js?v=20';
+} from './geolocation.js?v=21';
 import {
   clearAppNotificationBadge,
   getLastNotificationSentAt,
   getPushState,
   initPushAndServiceWorker,
+  isIOSDevice,
   isIOSNonStandalone,
+  isMacSafari,
   isStandaloneMode,
   sendDeviceNotification,
   syncZoneTags,
   togglePushNotifications
-} from './push.js?v=20';
+} from './push.js?v=21';
 
 const ITALIAN_MONTH_MAP = {
   gennaio: 0,
@@ -889,6 +891,16 @@ function renderInstallStatusUI() {
       dom.settingsInstallBtn.textContent = t('installApp');
       dom.settingsInstallBtn.hidden = false;
     }
+  } else if (isIOSDevice()) {
+    dom.installStatusBadge.textContent = t('installBadgeIos');
+    dom.installStatusBadge.className = 'status-pill status-pill--info';
+    dom.installStatusDesc.textContent = t('installDescIos');
+    if (dom.settingsInstallBtn) dom.settingsInstallBtn.hidden = true;
+  } else if (isMacSafari()) {
+    dom.installStatusBadge.textContent = t('installBadgeMac');
+    dom.installStatusBadge.className = 'status-pill status-pill--info';
+    dom.installStatusDesc.textContent = t('installDescMacSafari');
+    if (dom.settingsInstallBtn) dom.settingsInstallBtn.hidden = true;
   } else {
     dom.installStatusBadge.textContent = t('installBadgeBrowser');
     dom.installStatusBadge.className = 'status-pill status-pill--neutral';

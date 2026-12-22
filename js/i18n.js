@@ -4,7 +4,7 @@
  * Gestisce traduzioni UI, formattazione date/giorni e persistenza lingua in localStorage.
  */
 
-import { CONFIG } from './config.js?v=20';
+import { CONFIG } from './config.js?v=21';
 
 export const SUPPORTED_LANGS = ['it', 'en'];
 
@@ -211,11 +211,17 @@ const TRANSLATIONS = {
     installCardTitle: 'Installazione App',
     installBadgeInstalled: 'Installata',
     installBadgeReady: 'Pronta da installare',
+    installBadgeIos: 'Aggiungi a Home',
+    installBadgeMac: 'Aggiungi al Dock',
     installBadgeBrowser: 'Da browser',
     installDescInstalled:
       'Stai già usando l’app in modalità autonoma (installata su questo dispositivo). Funziona anche offline.',
     installDescReady:
       'Puoi installare subito l’app su questo dispositivo per aprirla come applicazione autonoma senza barra del browser.',
+    installDescIos:
+      'Su iPhone e iPad tocca Condividi (□↑) nella barra del browser e scegli «Aggiungi alla schermata Home» per installare l’app e attivare anche le notifiche.',
+    installDescMacSafari:
+      'Su Mac con Safari apri il menu File → «Aggiungi al Dock» (oppure Condividi → Aggiungi al Dock) per installarla come app autonoma.',
     installDescManual:
       'Per installarla su PC o tablet Android apri il menu del browser (⋮) e scegli «Installa app» o «Aggiungi a schermata Home».',
 
@@ -524,11 +530,17 @@ const TRANSLATIONS = {
     installCardTitle: 'App Installation',
     installBadgeInstalled: 'Installed',
     installBadgeReady: 'Ready to install',
+    installBadgeIos: 'Add to Home',
+    installBadgeMac: 'Add to Dock',
     installBadgeBrowser: 'Browser mode',
     installDescInstalled:
       'You are already using the installed standalone app on this device. It also works offline.',
     installDescReady:
       'Install the app on this device to launch it in its own standalone window without browser bars.',
+    installDescIos:
+      'On iPhone and iPad, tap Share (□↑) in the browser bar and choose “Add to Home Screen” to install the app and enable notifications.',
+    installDescMacSafari:
+      'On Mac with Safari, open File → “Add to Dock” (or Share → Add to Dock) to install it as a standalone app.',
     installDescManual:
       'To install on PC or Android tablet, open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.',
 
